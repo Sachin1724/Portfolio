@@ -11,21 +11,22 @@ import Hero from "@/components/Hero";
 import LimeCurtain from "@/components/LimeCurtain";
 import Nav from "@/components/Nav";
 import Process from "@/components/Process";
-import ScrollReel from "@/components/ScrollReel";
+import LazyScrollReel from "@/components/LazyScrollReel";
 import Services from "@/components/Services";
 import StatIndex from "@/components/StatIndex";
 import Timeline from "@/components/Timeline";
 import ToolsMarquee from "@/components/ToolsMarquee";
 import Work from "@/components/Work";
 
-export const dynamic = "force-dynamic";
+// Cached at the CDN and rebuilt every 5 minutes, or at once when the admin saves (revalidatePath in the admin API).
+export const revalidate = 300;
 
 export default async function Home() {
     const content = await getAllContent();
     return (
         <ContentProvider value={content}>
             <CinemaLayer />
-            <ScrollReel />
+            <LazyScrollReel />
             <Nav />
             <Timeline />
             <main id="main" tabIndex={-1}>

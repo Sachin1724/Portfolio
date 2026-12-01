@@ -6,7 +6,7 @@ const BLOB_KEY = "content:v1";
 type Stored = Partial<Content>;
 
 interface KV {
-    get(key: string): Promise<string | null>;
+    get(key: string, fresh?: boolean): Promise<string | null>;
     put(key: string, value: string): Promise<void>;
     delete(key: string): Promise<void>;
 }
@@ -16,10 +16,16 @@ function upstash(): KV | null {
     const url = process.env.UPSTASH_REDIS_REST_URL;
     const token = process.env.UPSTASH_REDIS_REST_TOKEN;
     if (!url || !token) return null;
-    const call = (path: string, body?: string) =>
-        fetch(`${url}/${path}`, { method: body === undefined ? "GET" : "POST", body, headers: { Authorization: `Bearer ${token}` }, cache: "no-store" }).then((r) => r.json());
+    // Page reads are cached (tag "content", 5 min); admin reads and writes always go to the store.
+    const call = (path: string, body?: string, fresh = true) =>
+        fetch(`${url}/${path}`, {
+            method: body === undefined ? "GET" : "POST",
+            body,
+            headers: { Authorization: `Bearer ${token}` },
+            ...(fresh ? { cache: "no-store" as const } : { next: { revalidate: 300, tags: ["content"] } }),
+        }).then((r) => r.json());
     return {
-        get: async (key) => ((await call(`get/${encodeURIComponent(key)}`)) as { result: string | null }).result,
+        get: async (key, fresh = true) => ((await call(`get/${encodeURIComponent(key)}`, undefined, fresh)) as { result: string | null }).result,
         put: async (key, value) => {
             await call(`set/${encodeURIComponent(key)}`, value);
         },
@@ -42,10 +48,10 @@ async function devFile() {
     return { fs, dir: path.join(process.cwd(), ".data"), file: path.join(process.cwd(), ".data", "content.json") };
 }
 
-async function readStored(): Promise<Stored> {
+async function readStored(fresh = true): Promise<Stored> {
     try {
         const store = kv();
-        if (store) return JSON.parse((await store.get(BLOB_KEY)) ?? "{}");
+        if (store) return JSON.parse((await store.get(BLOB_KEY, fresh)) ?? "{}");
         const f = await devFile();
         if (f) return JSON.parse(await f.fs.readFile(f.file, "utf8"));
     } catch {
@@ -64,8 +70,9 @@ async function writeStored(data: Stored): Promise<void> {
     await f.fs.writeFile(f.file, text, "utf8");
 }
 
-export async function getAllContent(): Promise<Content> {
-    return { ...DEFAULTS, ...(await readStored()) };
+/** `fresh` skips the cache (admin); the public page reads the cached copy. */
+export async function getAllContent(fresh = false): Promise<Content> {
+    return { ...DEFAULTS, ...(await readStored(fresh)) };
 }
 
 export async function putContent<K extends ContentKey>(key: K, value: Content[K]): Promise<void> {

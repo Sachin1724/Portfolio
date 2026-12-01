@@ -1,3 +1,4 @@
+import { revalidatePath, revalidateTag } from "next/cache";
 import { NextResponse } from "next/server";
 import { DEFAULTS, type ContentKey } from "@/lib/content-defaults";
 import { isContentKey, putContent, resetContent } from "@/lib/content";
@@ -30,6 +31,8 @@ export async function PUT(req: Request, { params }: Ctx) {
     }
     if (!validShape(key, value)) return NextResponse.json({ error: "Wrong shape for this collection" }, { status: 422 });
     await putContent(key, value as never);
+    revalidateTag("content");
+    revalidatePath("/");
     return NextResponse.json({ ok: true });
 }
 
@@ -38,5 +41,7 @@ export async function DELETE(_req: Request, { params }: Ctx) {
     const { key } = await params;
     if (!isContentKey(key)) return NextResponse.json({ error: "Unknown collection" }, { status: 404 });
     await resetContent(key);
+    revalidateTag("content");
+    revalidatePath("/");
     return NextResponse.json({ ok: true, value: DEFAULTS[key] });
 }

@@ -1,259 +1,239 @@
 "use client";
 
-import { useEffect, useRef } from "react";
-import { FiInstagram, FiArrowUpRight, FiCamera, FiFilm, FiMonitor, FiScissors, FiImage, FiBox } from "react-icons/fi";
-import { SiReact, SiNextdotjs, SiTypescript, SiTailwindcss, SiNodedotjs, SiFigma, SiBlender } from "react-icons/si";
+import { useGSAP } from "@gsap/react";
+import gsap from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { useRef } from "react";
+import { useContent } from "./ContentProvider";
+import CrewPass from "./CrewPass";
+import BtnArrow from "./BtnArrow";
+import { BtnRec } from "./Btn";
+import SectionRail from "./SectionRail";
+import SectionRule from "./SectionRule";
+import SplitText from "./SplitText";
 
-// Skill pills — monotone with icons
-const SKILL_PILLS = [
-    { name: "React",           icon: SiReact },
-    { name: "Next.js",         icon: SiNextdotjs },
-    { name: "TypeScript",      icon: SiTypescript },
-    { name: "Tailwind CSS",    icon: SiTailwindcss },
-    { name: "Premiere Pro",    icon: FiFilm },
-    { name: "After Effects",   icon: FiBox },
-    { name: "DaVinci Resolve", icon: FiMonitor },
-    { name: "Motion Graphics", icon: FiScissors },
-    { name: "Cinematography",  icon: FiCamera },
-    { name: "Blender",         icon: SiBlender },
-    { name: "Node.js",         icon: SiNodedotjs },
-    { name: "Figma",           icon: SiFigma },
+gsap.registerPlugin(ScrollTrigger, useGSAP);
+
+const BRIEF_MAILTO =
+    "mailto:sachinmallickff.19@gmail.com?subject=Project%20Brief%20-%20Sachin%20Dada";
+
+// OWNER TO REVIEW: first-person draft copy
+const ABOUT_PARAGRAPHS = [
+    "I'm Sachin. My full name is Sachidananda Mallick, and I'm doing my B.Tech in Computer Science at BPUT in Odisha. I started editing videos for clients in 2022. Soon after, I started building websites, and I never picked one over the other.",
+    "Both jobs come down to the same thing for me: cutting what doesn't need to be there. In a reel, that's the extra second before the hook. On a website, it's the extra click before someone can buy. I'd rather hand you less, done properly.",
+    "If you need a reel cut, a store built, or both, send me the brief.",
 ];
 
-const CREATOR_STATS = [
-    { value: "2.4K+", label: "Followers" },
-    { value: "77",    label: "Posts" },
-    { value: "107K",  label: "Views/Month" },
-    { value: "12+",   label: "Clients Served" },
+const TILE_MARKS: { label: string; detail: string; href?: string }[] = [
+    { label: "CUT", detail: "Reels, promos and event films" },
+    { label: "CODE", detail: "Websites, stores and billing systems" },
+    { label: "TEACH", detail: "Web development lessons in Odia", href: "#channel" },
 ];
 
+/**
+ * Offset manifesto About section with staggered portrait tile row,
+ * vertical desktop playhead, and horizontal mobile cut.
+ */
 export default function About() {
+    const { social: SOCIAL_LINKS } = useContent();
     const sectionRef = useRef<HTMLElement>(null);
 
-    useEffect(() => {
-        const observer = new IntersectionObserver(
-            (entries) => {
-                entries.forEach((e, i) => {
-                    if (e.isIntersecting) {
-                        setTimeout(() => e.target.classList.add("visible"), i * 70);
-                    }
-                });
-            },
-            { threshold: 0.08 }
-        );
-        const els = sectionRef.current?.querySelectorAll(".fade-in") ?? [];
-        els.forEach((el) => observer.observe(el));
-        return () => observer.disconnect();
-    }, []);
+    const instagramUrl =
+        SOCIAL_LINKS.find((s) => s.name.toLowerCase() === "instagram")?.url ??
+        "https://www.instagram.com/iamsachindada";
+    const youtubeUrl =
+        SOCIAL_LINKS.find((s) => s.name.toLowerCase() === "youtube")?.url ??
+        "https://www.youtube.com/@sachindadaorginals";
+
+    useGSAP(
+        () => {
+            const section = sectionRef.current;
+            if (!section) return;
+
+            const mm = gsap.matchMedia();
+
+            mm.add(
+                "(prefers-reduced-motion: no-preference) and (min-width: 1024px)",
+                () => {
+                    gsap.fromTo(
+                        ".about-playhead-v",
+                        { scaleY: 0 },
+                        {
+                            scaleY: 1,
+                            ease: "none",
+                            scrollTrigger: {
+                                trigger: section,
+                                start: "top 70%",
+                                end: "bottom 60%",
+                                scrub: 0.6,
+                            },
+                        }
+                    );
+                }
+            );
+
+            mm.add(
+                "(prefers-reduced-motion: no-preference) and (max-width: 1023px)",
+                () => {
+                    gsap.fromTo(
+                        ".about-playhead-h",
+                        { scaleX: 0 },
+                        {
+                            scaleX: 1,
+                            ease: "none",
+                            scrollTrigger: {
+                                trigger: section,
+                                start: "top 70%",
+                                end: "bottom 60%",
+                                scrub: 0.6,
+                            },
+                        }
+                    );
+                }
+            );
+        },
+        { scope: sectionRef }
+    );
 
     return (
         <section
-            id="about"
             ref={sectionRef}
-            className="relative z-[1]"
-            style={{
-                padding: "var(--section-py) var(--container-px)",
-                maxWidth: "var(--container-max)",
-                margin: "0 auto",
-                background: "transparent",
-            }}
+            id="about"
+            data-ground="paper"
+            aria-labelledby="about-heading"
+            className="bg-[var(--bg)] text-[var(--fg)]"
         >
-            {/* Section label */}
-            <div className="section-label fade-in">01 — About</div>
+            <div className="swiss-container py-24 lg:py-36">
+                <div className="swiss-grid items-start">
+                <SectionRail index="04" label="About" />
 
-            {/* Two-column grid */}
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-16 lg:gap-24 items-start">
-                {/* ── LEFT: Heading + Bio + Pills ── */}
-                <div className="space-y-8 md:space-y-10 fade-in">
-                    <h2
-                        className="font-syne font-extrabold tracking-tight leading-[1.0]"
-                        style={{ fontSize: "clamp(2.2rem, 5vw, 4rem)" }}
-                    >
-                        Builder.
-                        <br />
-                        Creator.
-                        <br />
-                        <span style={{ color: "var(--accent)" }}>Odia.</span>
-                    </h2>
-
-                    <p className="text-[1.05rem] text-[var(--muted)] leading-[1.8]" style={{ maxWidth: "520px" }}>
-                        I&apos;m a{" "}
-                        <strong className="text-[var(--text)]">B.Tech student from Odisha</strong>{" "}
-                        who builds things on the internet — websites, reels, motion graphics, and
-                        content that actually makes sense to Odia-speaking people.
-                        <br /><br />
-                        My audience is mostly{" "}
-                        <span style={{ color: "var(--accent)", fontWeight: 600 }}>
-                            Odia developers and students
-                        </span>{" "}
-                        learning to code. I make content in Odia so that language is never a barrier.
-                        <br /><br />
-                        I take{" "}
-                        <strong className="text-[var(--text)]">freelance projects</strong> —
-                        from startup landing pages to full video editing retainers. No unnecessary
-                        calls. Just clean work delivered on time.
-                    </p>
-
-                    {/* Monotone skill pills with icons — rounded glass */}
-                    <div>
-                        <div className="font-mono text-[0.62rem] text-[var(--muted)] tracking-[0.15em] uppercase mb-5">
-                            Skill Stack
+                <div className="swiss-content min-w-0">
+                    <div className="grid grid-cols-1 md:grid-cols-9 gap-4 md:gap-6 items-start mb-12 lg:mb-16 min-w-0">
+                        <div className="order-3 md:order-1 md:col-span-3 min-w-0 p-5 md:p-6 bg-ink text-paper border border-ink flex flex-col justify-between gap-8">
+                            <span className="font-display text-[clamp(2.75rem,6.2vw,6.5rem)] leading-[0.95] tracking-[0em] text-lime-ink tabular-nums">
+                                2022
+                            </span>
+                            <p className="font-body text-[18px] leading-[1.45] text-paper">
+                                Editing for clients since 2022. B.Tech CSE at BPUT, Odisha.
+                            </p>
                         </div>
-                        <div className="flex flex-wrap gap-2 md:gap-2.5">
-                            {SKILL_PILLS.map(({ name, icon: Icon }) => (
-                                <span
-                                    key={name}
-                                    className="fade-in flex items-center gap-2 font-mono text-[0.62rem] tracking-[0.06em] uppercase transition-all duration-300 cursor-default"
-                                    style={{
-                                        padding: "8px 14px",
-                                        color: "var(--glass-text-icon)",
-                                        borderRadius: "var(--radius-sm)",
-                                        border: "1px solid var(--glass-border-light)",
-                                        background: "var(--glass-border-subtle)",
-                                        backdropFilter: "blur(8px)",
-                                    }}
-                                    onMouseEnter={(e) => {
-                                        const el = e.currentTarget as HTMLElement;
-                                        el.style.borderColor = "rgba(249,115,22,0.4)";
-                                        el.style.color = "var(--accent)";
-                                        el.style.background = "rgba(249,115,22,0.06)";
-                                        el.style.transform = "translateY(-2px)";
-                                        el.style.boxShadow = "0 4px 16px rgba(249,115,22,0.1)";
-                                    }}
-                                    onMouseLeave={(e) => {
-                                        const el = e.currentTarget as HTMLElement;
-                                        el.style.borderColor = "var(--glass-border-light)";
-                                        el.style.color = "var(--glass-text-icon)";
-                                        el.style.background = "var(--glass-border-subtle)";
-                                        el.style.transform = "";
-                                        el.style.boxShadow = "";
-                                    }}
-                                >
-                                    <Icon size={16} style={{ color: "var(--glass-text-dim)" }} />
-                                    {name}
-                                </span>
-                            ))}
+
+                        <div className="order-1 md:order-2 md:col-span-3 min-w-0">
+                            <CrewPass />
+                        </div>
+
+                        <div className="order-2 md:order-3 md:col-span-3 min-w-0 p-5 md:p-6 bg-paper text-ink border border-ink flex flex-col">
+                            <ul className="m-0 p-0 list-none flex flex-col divide-y divide-ink/15">
+                                {TILE_MARKS.map((mark) => (
+                                    <li
+                                        key={mark.label}
+                                        className="flex flex-col gap-1.5 py-4 first:pt-0 last:pb-0 min-w-0"
+                                    >
+                                        <span className="font-display uppercase text-[1.3125rem] leading-[0.98] tracking-[0.005em] text-ink shrink-0">
+                                            {mark.label}
+                                        </span>
+                                        {mark.href ? (
+                                            <a
+                                                href={mark.href}
+                                                className="btn-link w-fit min-h-[44px] font-body text-[20px] leading-[1.35] text-graphite min-w-0 [overflow-wrap:anywhere]"
+                                            >
+                                                <span>{mark.detail}</span>
+                                                <BtnArrow />
+                                            </a>
+                                        ) : (
+                                            <span className="font-body text-[20px] leading-[1.35] text-graphite min-w-0 [overflow-wrap:anywhere]">
+                                                {mark.detail}
+                                            </span>
+                                        )}
+                                    </li>
+                                ))}
+                            </ul>
                         </div>
                     </div>
-                </div>
 
-                {/* ── RIGHT: Stats + Currently Building ── */}
-                <div className="space-y-8 fade-in">
-                    {/* Creator stats grid — glass cards */}
-                    <div className="grid grid-cols-2 gap-5">
-                        {CREATOR_STATS.map(({ value, label }) => (
-                            <div
-                                key={label}
-                                className="relative overflow-hidden p-6 transition-all duration-400"
-                                style={{
-                                    background: "linear-gradient(180deg, var(--glass-bg), var(--glass-bg-subtle))",
-                                    border: "1px solid var(--glass-border)",
-                                    borderRadius: "var(--radius-card)",
-                                    backdropFilter: "blur(12px)",
-                                }}
-                                onMouseEnter={(e) => {
-                                    (e.currentTarget as HTMLElement).style.borderColor = "rgba(249,115,22,0.3)";
-                                    (e.currentTarget as HTMLElement).style.transform = "translateY(-4px)";
-                                    (e.currentTarget as HTMLElement).style.boxShadow = "0 16px 48px rgba(0,0,0,0.4), 0 0 20px rgba(249,115,22,0.06)";
-                                }}
-                                onMouseLeave={(e) => {
-                                    (e.currentTarget as HTMLElement).style.borderColor = "var(--glass-border)";
-                                    (e.currentTarget as HTMLElement).style.transform = "";
-                                    (e.currentTarget as HTMLElement).style.boxShadow = "";
-                                }}
+                    <div id="about-heading" tabIndex={-1}>
+                        <SplitText
+                            tag="h2"
+                            text="I EDIT LIKE A DEVELOPER AND BUILD LIKE AN EDITOR."
+                            textAlign="left"
+                            splitType="chars"
+                            effect="rise"
+                            mask
+                            duration={0.9}
+                            delay={22}
+                            threshold={0.2}
+                            rootMargin="-40px"
+                            className="display-mask font-display text-d2 uppercase text-ink mb-8 lg:mb-12 min-w-0 tracking-[0.015em] block pb-[0.14em]"
+                        />
+                    </div>
+
+                    <div className="grid grid-cols-1 lg:grid-cols-9 gap-6 min-w-0">
+                        <div className="relative lg:col-start-3 lg:col-span-6 min-w-0">
+                    <div
+                        aria-hidden="true"
+                        className="about-playhead-v hidden lg:block absolute top-0 bottom-0 -left-3 w-px bg-ink origin-top"
+                    />
+                    <div
+                        aria-hidden="true"
+                        className="about-playhead-h lg:hidden w-full h-px bg-ink mb-8 origin-left"
+                    />
+
+                    <div className="space-y-5">
+                        {ABOUT_PARAGRAPHS.map((paragraph, index) => (
+                            <p
+                                key={index}
+                                className={`font-body text-ink max-w-[62ch] [overflow-wrap:anywhere] ${
+                                    index === 0
+                                        ? "text-[1.125rem] sm:text-[1.25rem] leading-[1.55]"
+                                        : "text-body"
+                                }`}
                             >
-                                <div
-                                    className="font-syne text-3xl font-extrabold leading-none mb-2"
-                                    style={{ color: "var(--text)" }}
-                                >
-                                    {value}
-                                </div>
-                                <div className="font-mono text-[0.6rem] text-[var(--muted)] uppercase tracking-[0.12em]">
-                                    {label}
-                                </div>
-                            </div>
+                                {paragraph}
+                            </p>
                         ))}
                     </div>
 
-                    {/* Currently building — glass card */}
-                    <div
-                        className="p-6"
-                        style={{
-                            background: "linear-gradient(180deg, var(--glass-bg), var(--glass-bg-subtle))",
-                            border: "1px solid var(--glass-border)",
-                            borderRadius: "var(--radius-card)",
-                            backdropFilter: "blur(12px)",
-                        }}
-                    >
-                        <div className="flex items-center gap-2 mb-5">
-                            <span
-                                className="w-2 h-2 rounded-full flex-shrink-0"
-                                style={{
-                                    background: "var(--accent)",
-                                    boxShadow: "0 0 8px var(--accent)",
-                                    animation: "ambientPulse 2s ease-in-out infinite",
-                                }}
-                            />
-                            <span className="font-mono text-[0.62rem] text-[var(--accent)] tracking-[0.15em] uppercase">
-                                Currently Building
-                            </span>
-                        </div>
-                        <div className="space-y-0">
-                            {[
-                                { title: "Bhasa Odia — TTS Platform", tag: "Open Source" },
-                                { title: "Client Reels Retainer",    tag: "Freelance"   },
-                                { title: "Dev Tutorials in Odia",    tag: "Content"     },
-                            ].map(({ title, tag }) => (
-                                <div key={title} className="flex items-center justify-between py-3 border-b border-[var(--glass-border)] last:border-0">
-                                    <span className="font-syne text-sm font-semibold text-[var(--text)]">{title}</span>
-                                    <span
-                                        className="font-mono text-[0.55rem] tracking-[0.1em] uppercase px-2 py-0.5"
-                                        style={{ border: "1px solid var(--glass-border-light)", color: "var(--muted)", borderRadius: "var(--radius-sm)" }}
-                                    >
-                                        {tag}
-                                    </span>
-                                </div>
-                            ))}
+                    <div className="mt-10 flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-4 sm:gap-6">
+                        <BtnRec
+                            href={BRIEF_MAILTO}
+                            ground="paper"
+                            className="w-full sm:w-auto"
+                        >
+                            Send a project brief
+                        </BtnRec>
+
+                        <a href="/assets/Resume_New.pdf" download className="btn-link w-fit">
+                            <span>Download resume</span>
+                            <BtnArrow />
+                        </a>
+
+                        <a
+                            href={instagramUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="btn-link w-fit"
+                        >
+                            <span>@iamsachindada on Instagram</span>
+                            <BtnArrow />
+                        </a>
+
+                        <a
+                            href={youtubeUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="btn-link w-fit"
+                        >
+                            <span>YouTube channel</span>
+                            <BtnArrow />
+                        </a>
+                    </div>
                         </div>
                     </div>
-
-                    {/* DM CTA — glass card */}
-                    <a
-                        href="https://instagram.com/iamsachindada"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="flex items-center justify-between w-full px-6 py-5 transition-all duration-300 group"
-                        style={{
-                            background: "linear-gradient(180deg, var(--glass-bg), var(--glass-bg-subtle))",
-                            border: "1px solid var(--glass-border)",
-                            borderRadius: "var(--radius-card)",
-                            backdropFilter: "blur(12px)",
-                        }}
-                        onMouseEnter={(e) => {
-                            (e.currentTarget as HTMLElement).style.borderColor = "rgba(249,115,22,0.3)";
-                            (e.currentTarget as HTMLElement).style.transform = "translateY(-4px)";
-                            (e.currentTarget as HTMLElement).style.boxShadow = "0 16px 48px rgba(0,0,0,0.4), 0 0 20px rgba(249,115,22,0.06)";
-                        }}
-                        onMouseLeave={(e) => {
-                            (e.currentTarget as HTMLElement).style.borderColor = "var(--glass-border)";
-                            (e.currentTarget as HTMLElement).style.transform = "";
-                            (e.currentTarget as HTMLElement).style.boxShadow = "";
-                        }}
-                    >
-                        <div className="flex items-center gap-3">
-                            <FiInstagram size={18} style={{ color: "var(--muted)" }} />
-                            <div>
-                                <div className="font-syne text-sm font-bold text-[var(--text)]">@iamsachindada</div>
-                                <div className="font-mono text-[0.6rem] text-[var(--muted)] mt-0.5">DM me on Instagram</div>
-                            </div>
-                        </div>
-                        <FiArrowUpRight
-                            size={18}
-                            className="transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
-                            style={{ color: "var(--muted)" }}
-                        />
-                    </a>
                 </div>
+            </div>
+            </div>
+            <div className="swiss-container">
+                <SectionRule ground="paper" />
             </div>
         </section>
     );

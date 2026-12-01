@@ -1,45 +1,47 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Moon, Sun } from "lucide-react";
 
-export default function ThemeToggle() {
-    const [theme, setTheme] = useState("dark");
-    const [mounted, setMounted] = useState(false);
+/** Round sun/moon switch. The theme itself is set before paint by the inline script in app/layout.tsx. */
+export default function ThemeToggle({ className = "" }: { className?: string }) {
+    const [light, setLight] = useState(false);
 
     useEffect(() => {
-        setMounted(true);
-        const storedTheme = localStorage.getItem("theme");
-        if (storedTheme) {
-            setTheme(storedTheme);
-            document.documentElement.setAttribute("data-theme", storedTheme);
-        } else {
-            document.documentElement.setAttribute("data-theme", "dark");
-        }
+        const sync = () => setLight(document.documentElement.dataset.theme === "light");
+        sync();
+        const mo = new MutationObserver(sync);
+        mo.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+        return () => mo.disconnect();
     }, []);
 
-    const toggleTheme = () => {
-        const newTheme = theme === "dark" ? "light" : "dark";
-        setTheme(newTheme);
-        localStorage.setItem("theme", newTheme);
-        document.documentElement.setAttribute("data-theme", newTheme);
+    const toggle = () => {
+        const next = light ? "dark" : "light";
+        document.documentElement.dataset.theme = next;
+        try {
+            localStorage.setItem("theme", next);
+        } catch {
+            /* private mode: the choice just won't persist */
+        }
     };
-
-    if (!mounted) {
-        return <div className="w-10 h-10" />; // Placeholder to prevent layout shift
-    }
 
     return (
         <button
-            onClick={toggleTheme}
-            className="flex items-center justify-center w-10 h-10 rounded-full bg-[var(--glass-bg)] border border-[var(--glass-border)] hover:bg-[var(--glass-bg-hover)] hover:scale-110 transition-all duration-300"
-            aria-label="Toggle Theme"
+            type="button"
+            onClick={toggle}
+            aria-pressed={light}
+            aria-label={light ? "Switch to dark mode" : "Switch to light mode"}
+            className={`inline-flex h-11 w-11 shrink-0 items-center justify-center text-paper ${className}`}
         >
-            {theme === "dark" ? (
-                <Sun size={18} className="text-[var(--text)]" />
-            ) : (
-                <Moon size={18} className="text-[var(--text)]" />
-            )}
+            <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+                {light ? (
+                    <path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z" />
+                ) : (
+                    <>
+                        <circle cx="12" cy="12" r="4" />
+                        <path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" />
+                    </>
+                )}
+            </svg>
         </button>
     );
 }

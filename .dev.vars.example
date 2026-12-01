@@ -1,0 +1,7 @@
+# Copy to .dev.vars (Cloudflare local) or .env.local (next dev). Never commit real values.
+ADMIN_PASSWORD=choose-a-long-password
+ADMIN_SESSION_SECRET=a-long-random-string-at-least-32-chars
+# Production: set both with `wrangler secret put`, and bind a KV namespace named CONTENT_KV.
+# Vercel (or any host without KV): storage for admin edits, e.g. from Vercel Storage > Upstash Redis
+UPSTASH_REDIS_REST_URL=
+UPSTASH_REDIS_REST_TOKEN=

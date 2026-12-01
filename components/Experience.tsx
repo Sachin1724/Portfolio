@@ -1,249 +1,237 @@
 "use client";
 
-import { useEffect, useRef } from "react";
-import { EXPERIENCE, EDUCATION } from "@/lib/constants";
+import { useGSAP } from "@gsap/react";
+import gsap from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { useRef } from "react";
+import { useContent } from "./ContentProvider";
+import type { EducationItem, ExperienceItem } from "@/types";
+import SectionRail from "./SectionRail";
+import SectionRule from "./SectionRule";
+import SplitText from "./SplitText";
 
+gsap.registerPlugin(ScrollTrigger, useGSAP);
+
+// TODO owner confirm: 10th and 12th dates and marks are unconfirmed. Data stays in
+// constants; the page shows only the plain title and institute for entries carrying marks.
+const isPending = (degree: string) => degree.includes("%");
+
+interface LogRow {
+    seq: string;
+    title: string;
+    org: string;
+    date?: string;
+    lines: string[];
+}
+
+// EXPERIENCE is stored newest-first for display; 01 = earliest.
+const buildWork = (EXPERIENCE: ExperienceItem[]): LogRow[] => EXPERIENCE.map((e, i) => ({
+    seq: String(EXPERIENCE.length - i).padStart(2, "0"),
+    title: e.role,
+    org: e.organization,
+    date: e.duration,
+    lines: e.responsibilities,
+}));
+
+const buildEdu = (EDUCATION: EducationItem[]): LogRow[] => EDUCATION.map((e, i) => {
+    const pending = isPending(e.degree);
+    return {
+        seq: `E${EDUCATION.length - i}`,
+        title: pending ? e.degree.split(",")[0] : e.degree,
+        org: e.institute,
+        date: pending ? undefined : e.duration,
+        lines: [e.description],
+    };
+});
+
+function Row({ row, branch }: { row: LogRow; branch?: boolean }) {
+    return (
+        <li className="exp-row relative grid grid-cols-[40px_minmax(0,1fr)] lg:grid-cols-[48px_minmax(0,1fr)_auto] gap-x-2 gap-y-1 pb-10 last:pb-0 min-w-0">
+            <span
+                aria-hidden="true"
+                className="relative block font-mono text-[12px] leading-[1.4] text-graphite tabular-nums pl-5 pt-[0.35rem]"
+            >
+                <span
+                    className={`exp-node absolute left-0 top-[0.7rem] block w-[10px] h-[10px] rounded-full border-2 border-ink ${
+                        branch ? "bg-paper" : "bg-lime"
+                    }`}
+                />
+                {row.seq}
+            </span>
+            <div className="min-w-0">
+                <h3 className="font-display text-[1.375rem] lg:text-[1.75rem] leading-[1.0] uppercase tracking-[0.005em] text-ink m-0 [overflow-wrap:anywhere]">
+                    {row.title}
+                </h3>
+                <p className="font-body text-[15px] font-medium text-ink mt-1.5 mb-0 [overflow-wrap:anywhere]">
+                    {row.org}
+                </p>
+                {row.date ? (
+                    <p className="lg:hidden font-mono text-[12px] text-graphite tabular-nums mt-1 mb-0">
+                        <time>{row.date}</time>
+                    </p>
+                ) : null}
+                <ul className="m-0 mt-3 p-0 list-none space-y-1.5">
+                    {row.lines.map((line) => (
+                        <li
+                            key={line}
+                            className="relative pl-6 font-body text-[15px] leading-[1.5] text-graphite [overflow-wrap:anywhere]"
+                        >
+                            <span
+                                aria-hidden="true"
+                                className="absolute left-0 top-[0.2rem] inline-flex w-4 h-4 items-center justify-center bg-ink text-lime-ink font-mono text-[12px] leading-none"
+                            >
+                                +
+                            </span>
+                            {line}
+                        </li>
+                    ))}
+                </ul>
+            </div>
+            {row.date ? (
+                <p className="hidden lg:block font-mono text-[12px] text-graphite tabular-nums text-right m-0 pt-[0.5rem]">
+                    <time>{row.date}</time>
+                </p>
+            ) : null}
+        </li>
+    );
+}
+
+/**
+ * SC 05 git-log style Experience + Education graph. Lane lines draw on scroll (no pin).
+ */
 export default function Experience() {
+    const { experience, education } = useContent();
+    const WORK = buildWork(experience);
+    const EDU = buildEdu(education);
     const sectionRef = useRef<HTMLElement>(null);
 
-    useEffect(() => {
-        const observer = new IntersectionObserver(
-            (entries) => {
-                entries.forEach((e, i) => {
-                    if (e.isIntersecting) {
-                        setTimeout(() => e.target.classList.add("visible"), i * 80);
+    useGSAP(
+        () => {
+            const mm = gsap.matchMedia();
+            mm.add("(prefers-reduced-motion: no-preference)", () => {
+                if (document.documentElement.getAttribute("data-motion") === "off") return;
+                const root = sectionRef.current;
+                if (!root) return;
+                gsap.utils.toArray<HTMLElement>(".exp-lane", root).forEach((lane) => {
+                    gsap.fromTo(
+                        lane,
+                        { scaleY: 0 },
+                        {
+                            scaleY: 1,
+                            ease: "none",
+                            scrollTrigger: {
+                                trigger: lane.parentElement,
+                                start: "top 70%",
+                                end: "bottom 60%",
+                                scrub: 0.6,
+                            },
+                        }
+                    );
+                });
+                gsap.utils.toArray<HTMLElement>(".exp-row", root).forEach((row) => {
+                    const node = row.querySelector(".exp-node");
+                    const body = row.querySelector(":scope > div");
+                    const tl = gsap.timeline({
+                        scrollTrigger: { trigger: row, start: "top 78%", once: true },
+                    });
+                    if (node) {
+                        tl.fromTo(node, { scale: 0.4 }, { scale: 1, duration: 0.3, ease: "steps(3)" }, 0);
+                    }
+                    if (body) {
+                        tl.fromTo(
+                            body,
+                            { x: -12, autoAlpha: 0 },
+                            { x: 0, autoAlpha: 1, duration: 0.6, ease: "power4.out" },
+                            0
+                        );
                     }
                 });
-            },
-            { threshold: 0.05 }
-        );
-        const els = sectionRef.current?.querySelectorAll(".fade-in") ?? [];
-        els.forEach((el) => observer.observe(el));
-        return () => observer.disconnect();
-    }, []);
+            });
+        },
+        { scope: sectionRef }
+    );
 
     return (
         <section
-            id="experience"
             ref={sectionRef}
-            className="relative z-[1]"
-            style={{
-                background: "var(--surface)",
-                borderTop: "1px solid var(--border)",
-                borderBottom: "1px solid var(--border)",
-            }}
+            id="experience"
+            data-ground="paper"
+            aria-labelledby="experience-heading"
+            className="bg-[var(--bg)] text-[var(--fg)]"
         >
-            <div
-                style={{
-                    padding: "var(--section-py) var(--container-px)",
-                    maxWidth: "var(--container-max)",
-                    margin: "0 auto",
-                }}
-            >
-                {/* Section label */}
-                <div className="section-label fade-in">06 — Experience</div>
+            <div className="swiss-container py-24 lg:py-36">
+                <div className="swiss-grid items-start">
+                    <SectionRail index="05" label="Experience" />
 
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-14 lg:gap-20">
-                    {/* ── LEFT: Work Experience ── */}
-                    <div>
-                        <h2
-                            className="font-syne font-extrabold tracking-tight mb-10 fade-in"
-                            style={{ fontSize: "clamp(1.8rem, 3.5vw, 2.8rem)" }}
-                        >
-                            Work
-                            <br />
-                            <span style={{ color: "var(--accent)" }}>Experience</span>
-                        </h2>
-
-                        {/* Timeline */}
-                        <div className="relative">
-                            {/* Glow line */}
-                            <div
-                                className="absolute left-4 top-2 bottom-0 w-px"
-                                style={{
-                                    background: "linear-gradient(180deg, var(--accent) 0%, rgba(249,115,22,0.15) 60%, transparent 100%)",
-                                }}
+                    <div className="swiss-content min-w-0">
+                        <div id="experience-heading" tabIndex={-1}>
+                            <SplitText
+                                tag="h2"
+                                text="FILMOGRAPHY"
+                                textAlign="left"
+                                splitType="chars"
+                                effect="rise"
+                                mask
+                                duration={0.9}
+                                delay={22}
+                                threshold={0.2}
+                                rootMargin="-40px"
+                                className="display-mask font-display text-d1 uppercase text-ink tracking-[0.01em] block pb-[0.14em]"
                             />
-
-                            <div className="space-y-0">
-                                {EXPERIENCE.map((exp, i) => (
-                                    <div
-                                        key={`exp-${i}`}
-                                        className="relative flex gap-8 pb-10 last:pb-0 fade-in group"
-                                        style={{ animationDelay: `${i * 100}ms` }}
-                                    >
-                                        {/* Node — rounded circle with glass bg */}
-                                        <div
-                                            className="relative z-10 w-8 h-8 flex-shrink-0 flex items-center justify-center rounded-full transition-all duration-300 group-hover:scale-110"
-                                            style={{
-                                                background: "var(--glass-border-subtle)",
-                                                border: "1px solid rgba(249,115,22,0.4)",
-                                                boxShadow: "0 0 0 4px var(--surface), 0 0 12px rgba(249,115,22,0.1)",
-                                                marginTop: "2px",
-                                                backdropFilter: "blur(8px)",
-                                            }}
-                                        >
-                                            <span
-                                                className="w-2 h-2 rounded-full"
-                                                style={{ background: "var(--accent)", boxShadow: "0 0 8px var(--accent)" }}
-                                            />
-                                        </div>
-
-                                        {/* Content */}
-                                        <div className="flex-1 min-w-0">
-                                            {/* Duration badge — rounded */}
-                                            <span
-                                                className="inline-block font-mono text-[0.55rem] tracking-[0.12em] uppercase mb-2"
-                                                style={{
-                                                    padding: "3px 10px",
-                                                    background: "rgba(249,115,22,0.08)",
-                                                    border: "1px solid rgba(249,115,22,0.2)",
-                                                    color: "var(--accent)",
-                                                    borderRadius: "var(--radius-sm)",
-                                                }}
-                                            >
-                                                {exp.duration}
-                                            </span>
-
-                                            <h3 className="font-syne text-[1rem] font-bold text-[var(--text)] leading-tight mb-0.5">
-                                                {exp.role}
-                                            </h3>
-                                            <div className="font-mono text-[0.65rem] text-[var(--muted)] tracking-[0.06em] mb-3">
-                                                {exp.organization}
-                                            </div>
-
-                                            <ul className="space-y-1.5">
-                                                {exp.responsibilities.map((r, ri) => (
-                                                    <li key={ri} className="flex items-start gap-2">
-                                                        <span
-                                                            className="font-mono text-[0.5rem] mt-[3px] flex-shrink-0"
-                                                            style={{ color: "var(--accent)" }}
-                                                        >
-                                                            ◆
-                                                        </span>
-                                                        <span className="font-mono text-[0.65rem] text-[var(--muted)] leading-relaxed">
-                                                            {r}
-                                                        </span>
-                                                    </li>
-                                                ))}
-                                            </ul>
-                                        </div>
-                                    </div>
-                                ))}
-                            </div>
                         </div>
-                    </div>
+                        <p className="lede">Roles I have held, and where I study.</p>
+                        <p className="font-mono text-[13px] uppercase tracking-[0.02em] m-0 -mt-6 mb-10">
+                            Serving 15+ clients in web development and marketing services
+                        </p>
 
-                    {/* ── RIGHT: Education + Social Links ── */}
-                    <div>
-                        {/* Education */}
-                        <h2
-                            className="font-syne font-extrabold tracking-tight mb-10 fade-in"
-                            style={{ fontSize: "clamp(1.8rem, 3.5vw, 2.8rem)" }}
+                        <p
+                            aria-hidden="true"
+                            className="font-mono text-[12px] text-graphite mt-10 mb-6"
                         >
-                            Education &amp;
-                            <br />
-                            <span style={{ color: "var(--odia)" }}>Credentials</span>
-                        </h2>
+                            $ git log --graph --all
+                        </p>
 
-                        <div className="space-y-4 mb-10 fade-in">
-                            {EDUCATION.map((edu, i) => (
+                        <div className="exp-log min-w-0">
+                            <p
+                                aria-hidden="true"
+                                className="inline-block font-mono text-[12px] text-ink border border-ink px-2 py-1 mb-6"
+                            >
+                                main / work
+                            </p>
+                            <div className="relative">
                                 <div
-                                    key={`edu-${i}`}
-                                    className="p-5 transition-all duration-300 group"
-                                    style={{
-                                        background: "linear-gradient(180deg, var(--glass-bg), var(--glass-bg-subtle))",
-                                        border: "1px solid var(--glass-border)",
-                                        borderRadius: "var(--radius-card)",
-                                        backdropFilter: "blur(12px)",
-                                        animationDelay: `${i * 80}ms`,
-                                    }}
-                                    onMouseEnter={(e) => {
-                                        (e.currentTarget as HTMLElement).style.borderColor = "rgba(34,197,94,0.3)";
-                                        (e.currentTarget as HTMLElement).style.boxShadow = "0 16px 48px rgba(0,0,0,0.4), 0 0 20px rgba(34,197,94,0.06)";
-                                        (e.currentTarget as HTMLElement).style.transform = "translateY(-4px)";
-                                    }}
-                                    onMouseLeave={(e) => {
-                                        (e.currentTarget as HTMLElement).style.borderColor = "var(--glass-border)";
-                                        (e.currentTarget as HTMLElement).style.boxShadow = "";
-                                        (e.currentTarget as HTMLElement).style.transform = "";
-                                    }}
-                                >
-                                    <div className="flex items-center justify-between mb-2">
-                                        <span
-                                            className="font-mono text-[0.55rem] uppercase tracking-[0.12em]"
-                                            style={{ color: "var(--odia)", background: "rgba(34,197,94,0.08)", border: "1px solid rgba(34,197,94,0.2)", padding: "3px 8px", borderRadius: "var(--radius-sm)" }}
-                                        >
-                                            {edu.duration}
-                                        </span>
-                                    </div>
-                                    <h3 className="font-syne text-[0.95rem] font-bold text-[var(--text)] mb-1">{edu.degree}</h3>
-                                    <div className="font-mono text-[0.62rem] text-[var(--muted)] mb-2">{edu.institute}</div>
-                                    <p className="font-mono text-[0.6rem] text-[var(--muted)] leading-relaxed opacity-70">{edu.description}</p>
-                                </div>
-                            ))}
-                        </div>
-
-                        {/* Social + Links Panel */}
-                        <div className="fade-in">
-                            <div className="font-mono text-[0.62rem] text-[var(--accent)] uppercase tracking-[0.18em] mb-4">
-                                Connect with me
+                                    aria-hidden="true"
+                                    className="exp-lane absolute left-[4px] top-3 bottom-3 w-[2px] bg-ink origin-top"
+                                />
+                                <ol aria-label="Work history" className="m-0 p-0 list-none relative">
+                                    {WORK.map((row) => (
+                                        <Row key={row.seq} row={row} />
+                                    ))}
+                                </ol>
                             </div>
-                            <div className="grid grid-cols-2 gap-3">
-                                {[
-                                    { label: "GitHub",    sub: "@Sachin1724",           href: "https://github.com/Sachin1724",                     color: "#e8e8f0", icon: "GH" },
-                                    { label: "LinkedIn",  sub: "sachidananda-mallick",  href: "https://www.linkedin.com/in/sachidananda-mallick/",  color: "#0a66c2", icon: "LI" },
-                                    { label: "Instagram", sub: "@iamsachindada",        href: "https://www.instagram.com/iamsachindada",            color: "#e1306c", icon: "IG" },
-                                    { label: "YouTube",   sub: "@sachindadaorginals",   href: "https://www.youtube.com/@sachindadaorginals",        color: "#ff0000", icon: "YT" },
-                                    { label: "Portfolio", sub: "View live site",        href: "https://sachindada.dev",                            color: "#f97316", icon: "→" },
-                                    { label: "Resume",    sub: "Download PDF",          href: "https://drive.google.com/file/d/1_bVTEkGjCqWBnqiH3MIV8Gz5dX1dFPq4/view?usp=sharing", color: "#22c55e", icon: "↓" },
-                                ].map(({ label, sub, href, color, icon }) => (
-                                    <a
-                                        key={label}
-                                        href={href}
-                                        target="_blank"
-                                        rel="noopener noreferrer"
-                                        className="flex items-center gap-3 p-3.5 transition-all duration-300 group"
-                                        style={{
-                                            background: "linear-gradient(180deg, var(--glass-bg), var(--glass-bg-subtle))",
-                                            border: "1px solid var(--glass-border)",
-                                            borderRadius: "var(--radius-card)",
-                                            backdropFilter: "blur(8px)",
-                                        }}
-                                        onMouseEnter={(e) => {
-                                            const el = e.currentTarget as HTMLElement;
-                                            el.style.borderColor = `${color}50`;
-                                            el.style.boxShadow = `0 12px 36px rgba(0,0,0,0.4), 0 0 16px ${color}15`;
-                                            el.style.transform = "translateY(-4px)";
-                                        }}
-                                        onMouseLeave={(e) => {
-                                            const el = e.currentTarget as HTMLElement;
-                                            el.style.borderColor = "var(--glass-border)";
-                                            el.style.boxShadow = "";
-                                            el.style.transform = "";
-                                        }}
-                                    >
-                                        <div
-                                            className="w-8 h-8 flex items-center justify-center flex-shrink-0 font-mono text-xs font-bold transition-all duration-200"
-                                            style={{
-                                                background: `${color}12`,
-                                                border: `1px solid ${color}30`,
-                                                color,
-                                                borderRadius: "var(--radius-sm)",
-                                            }}
-                                        >
-                                            {icon}
-                                        </div>
-                                        <div className="min-w-0">
-                                            <div className="font-syne text-xs font-bold text-[var(--text)] leading-tight">{label}</div>
-                                            <div className="font-mono text-[0.55rem] text-[var(--muted)] truncate mt-0.5">{sub}</div>
-                                        </div>
-                                    </a>
-                                ))}
+
+                            <div className="mt-12 mb-6" aria-hidden="true">
+                                <p className="inline-block font-mono text-[12px] text-ink border border-ink border-dashed px-2 py-1 m-0">
+                                    branch / education
+                                </p>
+                            </div>
+                            <div className="relative">
+                                <div
+                                    aria-hidden="true"
+                                    className="exp-lane absolute left-[4px] top-3 bottom-3 w-[2px] bg-ink/40 origin-top"
+                                />
+                                <ol aria-label="Education" className="m-0 p-0 list-none relative">
+                                    {EDU.map((row) => (
+                                        <Row key={row.seq} row={row} branch />
+                                    ))}
+                                </ol>
                             </div>
                         </div>
                     </div>
                 </div>
+            </div>
+            <div className="swiss-container">
+                <SectionRule ground="paper" />
             </div>
         </section>
     );

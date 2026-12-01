@@ -1,0 +1,13 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "sachin-portfolio",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2025-12-01",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
+  // Edited site content (admin board). No id: `wrangler deploy` creates the namespace on first deploy.
+  // If your wrangler asks for one: `npx wrangler kv namespace create CONTENT_KV` and add "id": "<printed id>".
+  "kv_namespaces": [{ "binding": "CONTENT_KV" }],
+  // Secrets are NOT stored here. Set them with: npx wrangler secret put ADMIN_PASSWORD  (and ADMIN_SESSION_SECRET)
+  "observability": { "enabled": true }
+}

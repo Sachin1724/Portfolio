@@ -1,325 +1,197 @@
 "use client";
 
-import { useEffect, useRef } from "react";
-import { motion } from "framer-motion";
+import { useGSAP } from "@gsap/react";
+import gsap from "gsap";
+import { CustomEase } from "gsap/CustomEase";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
 import Image from "next/image";
+import { useEffect, useRef } from "react";
+import { BtnGhost, BtnRec } from "./Btn";
 
+gsap.registerPlugin(CustomEase, ScrollTrigger, useGSAP);
+CustomEase.create("swissOut", "0.23,1,0.32,1");
+
+const BRIEF_MAILTO =
+    "mailto:sachinmallickff.19@gmail.com?subject=Project%20Brief%20-%20Sachin%20Dada";
+
+// Existing work thumbnails (same files data/projects.json uses), shown as grayscale glass tiles.
+const TILES = [
+    { src: "/assets/images/Carousel1.jpg", label: "Reels", pos: "left-[calc(50%-290px)] top-[8%]", rot: "-7deg", d: "0s" },
+    { src: "/assets/images/Carousel2.JPG", label: "Events", pos: "left-[calc(50%+150px)] top-[4%]", rot: "6deg", d: "-2s" },
+    { src: "/assets/images/Carousel3.jpg", label: "Launches", pos: "left-[calc(50%-270px)] top-[48%]", rot: "5deg", d: "-4s" },
+    { src: "/assets/images/Carousel5.jpg", label: "Lessons", pos: "left-[calc(50%+140px)] top-[46%]", rot: "-6deg", d: "-1s" },
+];
+
+const GLASS =
+    "bg-paper/[0.07] backdrop-blur-xl border border-paper/15 rounded-2xl shadow-[0_20px_50px_-20px_rgba(0,0,0,0.7)]";
+
+/**
+ * Ink-ground Hero: centred serif headline (roman + italic), pill CTAs, a free-standing
+ * black-and-white portrait ringed by glass cards and work tiles.
+ */
 export default function Hero() {
-    const btnRef = useRef<HTMLAnchorElement>(null);
-
-    // Magnetic button effect
+    const heroRef = useRef<HTMLElement>(null);
+    // Hero height settles after fonts/images load; later sections' scroll triggers must re-measure.
     useEffect(() => {
-        const el = btnRef.current;
-        if (!el) return;
-        const onMove = (e: MouseEvent) => {
-            const rect = el.getBoundingClientRect();
-            const dx = (e.clientX - (rect.left + rect.width / 2)) * 0.22;
-            const dy = (e.clientY - (rect.top + rect.height / 2)) * 0.22;
-            el.style.transform = `translate(${dx}px, ${dy}px)`;
-        };
-        const onLeave = () => { el.style.transform = ""; };
-        el.addEventListener("mousemove", onMove);
-        el.addEventListener("mouseleave", onLeave);
-        return () => { el.removeEventListener("mousemove", onMove); el.removeEventListener("mouseleave", onLeave); };
+        const hero = heroRef.current;
+        if (!hero) return;
+        const refresh = () => ScrollTrigger.refresh();
+        document.fonts?.ready.then(refresh);
+        const ro = new ResizeObserver(refresh);
+        ro.observe(hero);
+        return () => ro.disconnect();
     }, []);
+
+    useGSAP(
+        () => {
+            const mm = gsap.matchMedia();
+            mm.add("(prefers-reduced-motion: no-preference)", () => {
+                gsap.timeline({ defaults: { ease: "swissOut" } })
+                    .from(".hero-kicker", { y: 10, opacity: 0, duration: 0.5 }, 0)
+                    .from(".hero-line", { yPercent: 108, duration: 0.8, stagger: 0.1 }, 0.1)
+                    .from([".hero-lede", ".hero-ctas"], { y: 14, opacity: 0, duration: 0.6, stagger: 0.08 }, 0.5)
+                    .from(".hero-portrait", { y: 40, opacity: 0, duration: 0.9 }, 0.5)
+                    .from(".hero-card, .hero-tile", { y: 24, opacity: 0, duration: 0.7, stagger: 0.07 }, 0.8)
+                    .from(".hero-lines path", { opacity: 0, duration: 0.8 }, 1.1);
+            });
+        },
+        { scope: heroRef }
+    );
 
     return (
         <section
-            id="home"
-            className="relative min-h-screen overflow-hidden flex flex-col"
-            style={{ background: "#0a0a0f" }}
+            ref={heroRef}
+            id="hero"
+            data-ground="ink"
+            aria-label="Introduction"
+            className="relative flex min-h-[100svh] flex-col items-center overflow-hidden bg-[var(--bg)] pt-24 text-center text-[var(--fg)] border-b border-[var(--border)]"
         >
-            {/* ══════════════════════════════════════════
-                DESK SETUP — cinematic background
-            ══════════════════════════════════════════ */}
-            <motion.div
-                initial={{ opacity: 0, scale: 1.05 }}
-                animate={{ opacity: 1, scale: 1 }}
-                transition={{ delay: 0.15, duration: 1.4, ease: [0.22, 1, 0.36, 1] }}
-                className="absolute inset-0 z-[1] pointer-events-none"
-            >
-                <Image
-                    src="/assets/images/desk-setup.png"
-                    alt="Sachin Dada's desk setup"
-                    fill
-                    priority
-                    sizes="100vw"
-                    quality={60}
-                    className="object-cover object-center"
-                    style={{ opacity: 0.4 }}
-                />
-                {/* Heavy top vignette — keeps nav readable */}
-                <div
-                    className="absolute inset-0"
-                    style={{ background: "linear-gradient(to bottom, #0a0a0f 0%, rgba(10,10,15,0.6) 30%, transparent 55%)" }}
-                />
-                {/* Heavy bottom vignette — fades into stats */}
-                <div
-                    className="absolute inset-0"
-                    style={{ background: "linear-gradient(to top, #0a0a0f 0%, rgba(10,10,15,0.7) 25%, transparent 50%)" }}
-                />
-                {/* Strong left vignette — text readability on mobile */}
-                <div
-                    className="absolute inset-0"
-                    style={{ background: "linear-gradient(to right, #0a0a0f 0%, rgba(10,10,15,0.6) 30%, transparent 55%)" }}
-                />
-                {/* Right edge vignette */}
-                <div
-                    className="absolute inset-0"
-                    style={{ background: "linear-gradient(to left, rgba(10,10,15,0.5) 0%, transparent 25%)" }}
-                />
-            </motion.div>
+            <div className="swiss-container relative z-[2] flex w-full flex-1 flex-col items-center pb-0">
+                <p className="hero-kicker m-0 mb-5 inline-flex items-center gap-2 font-mono text-[12px] uppercase tracking-[0.08em] text-paper">
+                    <span aria-hidden="true" className="rec-dot h-2 w-2 rounded-full bg-rec shadow-[0_0_8px_2px_rgba(255,59,47,0.8)]" />
+                    Open for freelance work
+                </p>
 
-            {/* Subtle ambient glow */}
-            <div
-                className="absolute top-[55%] left-1/2 -translate-x-1/2 w-[500px] h-[500px] pointer-events-none rounded-full z-[1]"
-                style={{
-                    background: "radial-gradient(circle, rgba(249,115,22,0.1) 0%, transparent 60%)",
-                    filter: "blur(80px)",
-                }}
-            />
+                <h1 className="m-0 font-serif text-[clamp(2.75rem,6.2vw,5.75rem)] leading-[0.95] tracking-[-0.02em] text-paper">
+                    <span className="sr-only">
+                        Sachin Dada. I cut films and build the web. I teach web development in Odia.
+                    </span>
+                    <span aria-hidden="true" className="block overflow-hidden pb-[0.08em]">
+                        <span className="hero-line block">I cut films and</span>
+                    </span>
+                    <span aria-hidden="true" className="block overflow-hidden pb-[0.12em]">
+                        <span className="hero-line block italic">build the web<span className="text-rec [text-shadow:0_0_18px_rgba(255,59,47,0.85),0_0_44px_rgba(255,59,47,0.45)]">.</span></span>
+                    </span>
+                </h1>
 
-            {/* Giant Background Text */}
-            <div className="absolute top-[45%] left-1/2 -translate-x-1/2 -translate-y-1/2 w-full text-center pointer-events-none z-[1]">
-                <motion.h1
-                    initial={{ opacity: 0, y: 20 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 1.2, ease: "easeOut" }}
-                    className="font-syne font-extrabold leading-none tracking-[-0.04em] select-none"
-                    style={{
-                        fontSize: "clamp(3rem, 12vw, 15rem)",
-                        color: "transparent",
-                        WebkitTextStroke: "1px var(--glass-bg)",
-                        whiteSpace: "nowrap",
-                    }}
-                >
-                    @IAMSACHINDADA
-                </motion.h1>
-            </div>
+                <p className="hero-lede lede mx-auto mt-4 max-w-[52ch] text-[var(--muted)]">
+                    Sachidananda Mallick. Freelance video editor since 2022 and web developer, B.Tech CSE at BPUT
+                    Odisha, teaching web development in Odia.
+                </p>
 
-            {/* ══════════════════════════════════════════
-                MAIN CONTENT — Profile card top on mobile, right on desktop
-            ══════════════════════════════════════════ */}
-            <div className="relative z-[2] w-full flex-1 flex flex-col justify-center px-6 md:px-12 lg:px-20 pt-28 md:pt-36 pb-0">
-                
-                <div className="flex flex-col-reverse lg:flex-row items-center lg:items-center justify-between gap-10 lg:gap-16 w-full">
-                    {/* LEFT — Headline block */}
-                    <motion.div
-                        initial={{ opacity: 0, y: 30 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        transition={{ delay: 0.3, duration: 0.9, ease: [0.22, 1, 0.36, 1] }}
-                        className="max-w-2xl flex-1"
+                <div className="hero-ctas mt-6 flex w-full flex-col justify-center gap-3 sm:w-auto sm:flex-row">
+                    <BtnRec href={BRIEF_MAILTO} className="w-full sm:w-auto">
+                        Send a project brief
+                    </BtnRec>
+                    <BtnGhost href="#work" className="w-full sm:w-auto">
+                        See selected work
+                    </BtnGhost>
+                </div>
+
+                {/* stage: portrait + glass cards + tiles */}
+                <div className="relative mx-auto mt-8 flex w-full max-w-[1100px] flex-1 flex-col items-center gap-4 lg:mt-6 lg:block lg:h-[clamp(360px,56svh,540px)] lg:flex-none">
+                    <svg
+                        aria-hidden="true"
+                        viewBox="0 0 1100 520"
+                        preserveAspectRatio="none"
+                        className="hero-lines pointer-events-none absolute inset-0 hidden h-full w-full lg:block"
                     >
-                        {/* Status badge */}
-                        <div
-                            className="inline-flex items-center gap-2 font-mono text-[0.6rem] tracking-[0.15em] uppercase mb-8"
-                            style={{
-                                padding: "7px 14px",
-                                background: "rgba(34,197,94,0.05)",
-                                border: "1px solid rgba(34,197,94,0.15)",
-                                color: "#22c55e",
-                                borderRadius: "999px",
-                            }}
+                        <path d="M130 120 C 130 330, 300 380, 470 350" fill="none" stroke="rgba(255,59,47,0.75)" strokeWidth="1" vectorEffect="non-scaling-stroke" style={{ filter: "drop-shadow(0 0 4px rgba(255,59,47,0.9))" }} />
+                        <path d="M970 190 C 970 360, 800 400, 640 360" fill="none" stroke="rgba(255,59,47,0.75)" strokeWidth="1" vectorEffect="non-scaling-stroke" style={{ filter: "drop-shadow(0 0 4px rgba(255,59,47,0.9))" }} />
+                    </svg>
+
+                    <div aria-hidden="true" className="pointer-events-none absolute left-1/2 top-[18%] hidden h-[62%] w-[420px] -translate-x-1/2 rounded-full bg-rec/25 blur-[90px] lg:block" />
+
+                    <div className="hero-portrait relative order-1 h-[320px] w-[260px] shrink-0 lg:absolute lg:bottom-0 lg:left-1/2 lg:h-full lg:w-auto lg:-translate-x-1/2 lg:aspect-[1200/1931]">
+                        <Image
+                            src="/assets/sachin-portrait.webp"
+                            alt="Sachin Dada, arms crossed, wearing a plaid shirt and an event lanyard"
+                            width={1200}
+                            height={1931}
+                            priority
+                            onLoad={() => ScrollTrigger.refresh()}
+                            quality={80}
+                            sizes="(min-width:1024px) 320px, 260px"
+                            className="pointer-events-none h-full w-full select-none object-cover object-top grayscale contrast-[1.05] [mask-image:linear-gradient(180deg,#000_78%,transparent)]"
+                        />
+                    </div>
+
+                    {TILES.map((t) => (
+                        <a
+                            key={t.label}
+                            href="#work"
+                            tabIndex={-1}
+                            aria-hidden="true"
+                            className={`hero-tile group absolute hidden h-[104px] w-[148px] lg:block ${t.pos}`}
                         >
                             <span
-                                className="w-1.5 h-1.5 rounded-full"
-                                style={{
-                                    background: "#22c55e",
-                                    boxShadow: "0 0 8px #22c55e",
-                                    animation: "ambientPulse 2s ease-in-out infinite",
-                                }}
-                            />
-                            Available for Work
-                        </div>
-
-                        {/* Typography — primary focus */}
-                        <h2 className="font-syne font-bold text-[clamp(2.2rem,7vw,4.5rem)] leading-[1.05] tracking-tight text-white">
-                            Build Brands
-                            <br />
-                            People <span className="italic font-light gradient-text-accent">Remember</span>
-                            <br />
-                            <span className="text-gray-500">& Content That Converts</span>
-                        </h2>
-
-                        {/* Bio — short, minimal */}
-                        <p className="font-mono text-[0.72rem] text-[var(--muted)] leading-[1.8] tracking-wide max-w-md mt-8 md:mt-10">
-                            Video, Web, Branding & Content Systems — crafted for Odia creators, startups, and brands that want to stand out.
-                        </p>
-
-                        {/* CTA — Primary + Secondary */}
-                        <div className="flex flex-wrap items-center gap-4 mt-8 md:mt-10">
-                            <a
-                                ref={btnRef}
-                                href="#work"
-                                className="magnetic-btn inline-flex items-center justify-center gap-2.5 font-mono text-[0.62rem] font-bold tracking-[0.12em] uppercase transition-all duration-300"
-                                style={{
-                                    padding: "14px 32px",
-                                    background: "var(--accent)",
-                                    color: "#000",
-                                    borderRadius: "999px",
-                                }}
-                                onMouseEnter={(e) => {
-                                    (e.currentTarget as HTMLElement).style.boxShadow = "0 8px 30px rgba(249,115,22,0.4)";
-                                    (e.currentTarget as HTMLElement).style.background = "var(--accent2)";
-                                }}
-                                onMouseLeave={(e) => {
-                                    (e.currentTarget as HTMLElement).style.boxShadow = "none";
-                                    (e.currentTarget as HTMLElement).style.background = "var(--accent)";
-                                }}
+                                className={`hero-float block h-full w-full overflow-hidden ${GLASS} p-1.5`}
+                                style={{ "--r": t.rot, "--d": t.d } as React.CSSProperties}
                             >
-                                <span>→</span> Explore Works
-                            </a>
-                            <a
-                                href="#contact"
-                                className="glass-btn"
-                            >
-                                <span>✦</span> Connect
-                            </a>
-                            <a
-                                href="/assets/Resume_New.pdf"
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="glass-btn"
-                            >
-                                <span>📄</span> Resume
-                            </a>
-                        </div>
-                    </motion.div>
-
-                    {/* RIGHT — Profile Card */}
-                    <motion.div
-                        initial={{ opacity: 0, x: 40 }}
-                        animate={{ opacity: 1, x: 0 }}
-                        transition={{ delay: 0.5, duration: 0.9, ease: [0.22, 1, 0.36, 1] }}
-                        className="flex-shrink-0"
-                    >
-                        <a
-                            href="https://www.instagram.com/iamsachindada"
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="group relative block overflow-hidden transition-all duration-500 hover:scale-[1.02]"
-                            style={{
-                                width: "320px",
-                                aspectRatio: "4/5",
-                                background: "var(--glass-bg)",
-                                border: "1px solid var(--glass-border)",
-                                borderRadius: "var(--radius-card)",
-                            }}
-                            onMouseEnter={(e) => {
-                                (e.currentTarget as HTMLElement).style.borderColor = "rgba(249,115,22,0.25)";
-                                (e.currentTarget as HTMLElement).style.boxShadow = "0 20px 60px rgba(0,0,0,0.4), 0 0 40px rgba(249,115,22,0.06)";
-                            }}
-                            onMouseLeave={(e) => {
-                                (e.currentTarget as HTMLElement).style.borderColor = "var(--glass-border)";
-                                (e.currentTarget as HTMLElement).style.boxShadow = "none";
-                            }}
-                        >
-                            <Image
-                                src="/assets/images/profile-pic.png"
-                                alt="Sachin Dada"
-                                fill
-                                sizes="320px"
-                                priority
-                                quality={85}
-                                className="object-cover transition-transform duration-700 group-hover:scale-105"
-                            />
-                            {/* Dark gradient overlay for text readability */}
-                            <div
-                                className="absolute inset-0 transition-opacity duration-500 group-hover:opacity-90"
-                                style={{ background: "linear-gradient(to top, rgba(10,10,15,0.95) 0%, rgba(10,10,15,0.6) 30%, transparent 70%)" }}
-                            />
-
-                            {/* Info fixed to bottom */}
-                            <div className="absolute inset-x-0 bottom-0 p-6 flex flex-col justify-end z-[1]">
-                                <div className="font-syne text-[1.35rem] leading-none font-bold text-white mb-1.5">Sachidananda Mallick</div>
-                                <div className="font-mono text-[0.62rem] text-gray-300 tracking-[0.12em] uppercase">
-                                    Designer • Developer • Creator
-                                </div>
-                                <div className="w-full h-[1px] bg-white/10 my-4" />
-                                <div className="flex items-center justify-between font-mono text-[0.62rem] tracking-[0.1em] uppercase text-gray-400">
-                                    <span className="group-hover:text-[var(--accent)] transition-colors duration-300">@iamsachindada</span>
-                                    <span className="group-hover:text-[var(--accent)] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all duration-300 text-sm">↗</span>
-                                </div>
-                            </div>
+                                <span className="relative block h-full w-full overflow-hidden rounded-xl">
+                                    <Image
+                                        src={t.src}
+                                        alt=""
+                                        fill
+                                        sizes="148px"
+                                        className="object-cover grayscale transition-transform duration-300 [@media(hover:hover)]:group-hover:scale-[1.04]"
+                                    />
+                                    <span className="absolute bottom-1.5 left-2 font-mono text-[10px] uppercase tracking-[0.08em] text-paper">
+                                        {t.label}
+                                    </span>
+                                </span>
+                            </span>
                         </a>
-                    </motion.div>
+                    ))}
+
+                    <div className="hero-card order-2 w-full max-w-[300px] lg:absolute lg:left-0 lg:top-[6%] lg:w-[250px]">
+                        <div
+                            className={`hero-float ${GLASS} p-5 text-left`}
+                            style={{ "--r": "-4deg", "--d": "-1s" } as React.CSSProperties}
+                        >
+                            <p className="m-0 font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--muted)]">What I do</p>
+                            <p className="m-0 mt-2 font-serif text-[1.65rem] leading-[1.05] text-paper">Cut. Build. Teach.</p>
+                            <p className="m-0 mt-2 text-[13px] leading-[1.45] text-[var(--muted)]">
+                                Reels, websites and billing systems, plus web lessons in Odia.
+                            </p>
+                        </div>
+                    </div>
+
+                    <div className="hero-card order-3 w-full max-w-[300px] lg:absolute lg:right-0 lg:top-[16%] lg:w-[250px]">
+                        <div
+                            className={`hero-float ${GLASS} p-5 text-left`}
+                            style={{ "--r": "3deg", "--d": "-3s" } as React.CSSProperties}
+                        >
+                            <p className="m-0 font-mono text-[11px] uppercase tracking-[0.08em] text-rec [text-shadow:0_0_10px_rgba(255,59,47,0.7)]">Hackathons</p>
+                            <p className="m-0 mt-2 font-serif text-[1.65rem] leading-[1.05] text-paper">
+                                3rd at <span className="italic">BPUT.</span>
+                            </p>
+                            <p className="m-0 mt-2 text-[13px] leading-[1.45] text-[var(--muted)]">
+                                Selected at Trident. 4th at the PMEC IEEE Edge AI national hackathon.
+                            </p>
+                        </div>
+                    </div>
+
+                    <p className="hero-card absolute bottom-6 left-0 m-0 hidden max-w-[22ch] border-t border-paper/25 pt-3 text-left font-body text-[13px] leading-[1.4] text-[var(--muted)] lg:block">
+                        15+ clients served in web development and marketing.
+                    </p>
+                    <p className="hero-card absolute bottom-6 right-0 m-0 hidden max-w-[22ch] border-t border-paper/25 pt-3 text-right font-body text-[13px] leading-[1.4] text-[var(--muted)] lg:block">
+                        Less noise.
+                        <br />
+                        Cleaner cuts.
+                    </p>
                 </div>
             </div>
-
-            {/* ══════════════════════════════════════════
-                BOTTOM — Socials + Stats
-            ══════════════════════════════════════════ */}
-            <div className="relative z-[3] px-6 md:px-12 lg:px-20 pb-10 md:pb-14">
-                <motion.div
-                    initial={{ opacity: 0, y: 20 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ delay: 0.8, duration: 0.8 }}
-                    className="flex flex-col md:flex-row justify-between items-start md:items-end gap-6 pt-6 border-t border-white/[0.06]"
-                >
-                    {/* Socials — glass pills */}
-                    <div className="flex flex-wrap gap-2.5">
-                        {[
-                            { label: "Github", href: "https://github.com/Sachin1724" },
-                            { label: "LinkedIn", href: "https://www.linkedin.com/in/sachidananda-mallick/" },
-                            { label: "Instagram", href: "https://www.instagram.com/iamsachindada" },
-                            { label: "YouTube", href: "https://www.youtube.com/@sachindadaorginals" },
-                        ].map(({ label, href }) => (
-                            <a
-                                key={label}
-                                href={href}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="font-mono text-[0.58rem] tracking-[0.1em] transition-all duration-300"
-                                style={{
-                                    padding: "7px 14px",
-                                    border: "1px solid var(--glass-border)",
-                                    color: "var(--muted)",
-                                    background: "var(--glass-bg-active)",
-                                    backdropFilter: "blur(8px)",
-                                    borderRadius: "999px",
-                                }}
-                                onMouseEnter={(e) => {
-                                    (e.currentTarget as HTMLElement).style.borderColor = "rgba(249,115,22,0.3)";
-                                    (e.currentTarget as HTMLElement).style.color = "var(--accent)";
-                                    (e.currentTarget as HTMLElement).style.background = "rgba(249,115,22,0.06)";
-                                    (e.currentTarget as HTMLElement).style.boxShadow = "0 0 16px rgba(249,115,22,0.1)";
-                                }}
-                                onMouseLeave={(e) => {
-                                    (e.currentTarget as HTMLElement).style.borderColor = "var(--glass-border)";
-                                    (e.currentTarget as HTMLElement).style.color = "var(--muted)";
-                                    (e.currentTarget as HTMLElement).style.background = "var(--glass-bg-active)";
-                                    (e.currentTarget as HTMLElement).style.boxShadow = "none";
-                                }}
-                            >
-                                {label}
-                            </a>
-                        ))}
-                    </div>
-
-                    {/* Stats */}
-                    <div className="flex gap-8 md:gap-14">
-                        {[
-                            { value: "2.4K+", label: "Followers" },
-                            { value: "170K",  label: "Views/mo" },
-                            { value: "12+",   label: "Clients" },
-                        ].map(({ value, label }) => (
-                            <div key={label} className="text-left md:text-right">
-                                <div className="font-syne text-2xl md:text-3xl font-extrabold text-white">{value}</div>
-                                <div className="font-mono text-[0.55rem] text-[var(--muted)] tracking-[0.15em] uppercase mt-1.5">
-                                    {label}
-                                </div>
-                            </div>
-                        ))}
-                    </div>
-                </motion.div>
-            </div>
-            
-            <style jsx>{`
-                @keyframes ambientPulse {
-                    0%, 100% { opacity: 1; }
-                    50% { opacity: 0.5; }
-                }
-            `}</style>
         </section>
     );
 }

@@ -1,80 +1,59 @@
-"use client";
-
-import { useState, useEffect } from "react";
-import dynamic from "next/dynamic";
-import Preloader from "@/components/Preloader";
-import Navbar from "@/components/Navbar";
+import About from "@/components/About";
+import { ContentProvider } from "@/components/ContentProvider";
+import { getAllContent } from "@/lib/content";
+import Brands from "@/components/Brands";
+import Channel from "@/components/Channel";
+import CinemaLayer from "@/components/CinemaLayer";
+import Contact from "@/components/Contact";
+import Experience from "@/components/Experience";
+import GroundWipe from "@/components/GroundWipe";
 import Hero from "@/components/Hero";
+import LimeCurtain from "@/components/LimeCurtain";
+import Nav from "@/components/Nav";
+import Process from "@/components/Process";
+import ScrollReel from "@/components/ScrollReel";
+import Services from "@/components/Services";
+import StatIndex from "@/components/StatIndex";
+import Timeline from "@/components/Timeline";
+import ToolsMarquee from "@/components/ToolsMarquee";
+import Work from "@/components/Work";
 
-const SkillsTicker = dynamic(() => import("@/components/SkillsTicker"), { ssr: true });
-const ClientScroller = dynamic(() => import("@/components/ClientScroller"), { ssr: true });
-const About = dynamic(() => import("@/components/About"), { ssr: true });
-const Work = dynamic(() => import("@/components/Work"), { ssr: true });
-const Skills = dynamic(() => import("@/components/Skills"), { ssr: true });
-const Gadgets = dynamic(() => import("@/components/Gadgets"), { ssr: true });
-const Packages = dynamic(() => import("@/components/Packages"), { ssr: true });
-const ContentSection = dynamic(() => import("@/components/ContentSection"), { ssr: true });
-const Experience = dynamic(() => import("@/components/Experience"), { ssr: true });
-const Testimonials = dynamic(() => import("@/components/Testimonials"), { ssr: true });
-const FAQ = dynamic(() => import("@/components/FAQ"), { ssr: true });
-const Contact = dynamic(() => import("@/components/Contact"), { ssr: true });
-const Footer = dynamic(() => import("@/components/Footer"), { ssr: true });
+export const dynamic = "force-dynamic";
 
-export default function Home() {
-    const [loading, setLoading] = useState(true);
-    const [mounted, setMounted] = useState(false);
-
-    useEffect(() => {
-        setMounted(true);
-        const timer = setTimeout(() => setLoading(false), 2500);
-        return () => clearTimeout(timer);
-    }, []);
-
-    if (!mounted) return null;
-
+export default async function Home() {
+    const content = await getAllContent();
     return (
-        <>
-            {loading && <Preloader />}
-            <Navbar />
-            <main className={`transition-opacity duration-500 ${loading ? "opacity-0" : "opacity-100"}`}>
-                {/* 01 Hero */}
+        <ContentProvider value={content}>
+            <CinemaLayer />
+            <ScrollReel />
+            <Nav />
+            <Timeline />
+            <main id="main" tabIndex={-1}>
                 <Hero />
-
-                {/* Ticker + Clients */}
-                <SkillsTicker />
-                <ClientScroller />
-
-                {/* 02 About */}
-                <About />
-
-                {/* 03 Work — Media + Dev Projects */}
+                <Brands />
+                <ToolsMarquee />
                 <Work />
-
-                {/* 04 Skills Panel */}
-                <Skills />
-
-                {/* 05 Gadgets */}
-                <Gadgets />
-
-                {/* 06 Packages / Services */}
-                <Packages />
-
-                {/* 07 Content / Instagram */}
-                <ContentSection />
-
-                {/* 08 Experience & Education */}
+                <GroundWipe fromGround="ink" toGround="paper">
+                    <About />
+                </GroundWipe>
                 <Experience />
-
-                {/* 09 Testimonials */}
-                <Testimonials />
-
-                {/* 10 FAQ */}
-                <FAQ />
-
-                {/* 11 Contact */}
-                <Contact />
+                <GroundWipe fromGround="paper" toGround="ink">
+                    <Channel />
+                </GroundWipe>
+                <GroundWipe fromGround="ink" toGround="paper">
+                    <StatIndex />
+                </GroundWipe>
+                <GroundWipe fromGround="paper" toGround="ink">
+                    <Services />
+                </GroundWipe>
+                <GroundWipe fromGround="ink" toGround="paper">
+                    <Process />
+                </GroundWipe>
+                <LimeCurtain />
+                <GroundWipe fromGround="paper" toGround="ink">
+                    <Contact />
+                </GroundWipe>
             </main>
-            <Footer />
-        </>
+        </ContentProvider>
     );
 }

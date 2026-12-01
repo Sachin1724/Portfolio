@@ -51,31 +51,38 @@ export interface PackageItem {
     id: string;
     badge: string;
     name: string;
-    price: string;
-    pricePer: string;
-    priceNote?: string;
     description: string;
     features: string[];
     ctaText: string;
-    ctaLink: string;
-    featured?: boolean;
     emailSubject: string;
 }
 
 export interface ClientItem {
     name: string;
-    logo: string;
-    fallbackEmoji: string;
+    logo?: string;
+    status: "now" | "past";
+    credit?: string;
+    scope?: string;
+    url?: string;
 }
 
-export interface ContentCard {
-    icon: string;
+export interface ChannelReel {
+    /** Instagram shortcode, e.g. DPwqsY-EiEp from instagram.com/reel/<code>/ */
+    code: string;
+    /** accessible name for the embed frame */
     title: string;
-    subtitle: string;
+    /** media aspect inside the Instagram embed; 4/5 (default) or 16/9 for landscape reels */
+    media?: "4/5" | "16/9";
 }
 
 export interface ProcessStep {
     num: string;
     title: string;
     description: string;
+}
+
+export interface SocialLink {
+    name: string;
+    url: string;
+    icon: string;
 }

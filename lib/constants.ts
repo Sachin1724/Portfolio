@@ -5,33 +5,16 @@ import {
     EducationItem,
     PackageItem,
     ClientItem,
-    ContentCard,
+    ChannelReel,
     ProcessStep,
     Project,
 } from "@/types";
-
-// ─── Navigation ───────────────────────────────────────────
-export const NAV_LINKS = [
-    { name: "About", href: "#about" },
-    { name: "Work", href: "#work" },
-    { name: "Skills", href: "#skills" },
-    { name: "Gadgets", href: "#gadgets" },
-    { name: "Experience", href: "#experience" },
-    { name: "Contact", href: "#contact" },
-];
 
 export const SOCIAL_LINKS = [
     { name: "GitHub", url: "https://github.com/Sachin1724", icon: "github" },
     { name: "LinkedIn", url: "https://www.linkedin.com/in/sachidananda-mallick/", icon: "linkedin" },
     { name: "Instagram", url: "https://www.instagram.com/iamsachindada", icon: "instagram" },
     { name: "YouTube", url: "https://www.youtube.com/@sachindadaorginals", icon: "youtube" },
-];
-
-// ─── Hero Stats ───────────────────────────────────────────
-export const HERO_STATS = [
-    { value: "2.4K", label: "Followers" },
-    { value: "1.7Lakh", label: "Views / Month" },
-    { value: "77", label: "Posts" },
 ];
 
 // ─── Skills Ticker ────────────────────────────────────────
@@ -48,13 +31,16 @@ export const TICKER_SKILLS = [
 
 // ─── Clients ──────────────────────────────────────────────
 export const CLIENTS: ClientItem[] = [
-    { name: "Viral Vir", logo: "/assets/images/clients/client-1.png", fallbackEmoji: "🏢" },
-    { name: "Cubiktech", logo: "/assets/images/clients/client-2.png", fallbackEmoji: "🎯" },
-    { name: "Dear Sir Bari Sir", logo: "/assets/images/clients/client-3.png", fallbackEmoji: "🚀" },
-    { name: "BPUT Odisha", logo: "/assets/images/clients/client-4.png", fallbackEmoji: "💼" },
-    { name: "MO Nimapada", logo: "/assets/images/clients/client-5.png", fallbackEmoji: "⚡" },
-    { name: "GDG RANCHI", logo: "/assets/images/clients/client-6.png", fallbackEmoji: "🎨" },
-    { name: "MASTER CHEF ROURKELA", logo: "/assets/images/clients/client-7.png", fallbackEmoji: "🍳" },
+    { name: "Skyro Private Limited", status: "now", credit: "BUILT FOR", scope: "E-commerce website and billing system." },
+    { name: "odia.iamsoubh.com", status: "now", credit: "BUILT AND MANAGED FOR", scope: "I build and manage the website and its e-commerce pages.", url: "https://odia.iamsoubh.com" },
+    { name: "Dristy Marketplace", status: "past", credit: "BUILT FOR", scope: "Quick-commerce B2B system for fast wholesale delivery from factory to retailers.", url: "https://dristymarketplace.com/" },
+    { name: "Viral Vir", status: "past", credit: "VIDEO EDITS FOR", logo: "/assets/images/clients/client-1.png" },
+    { name: "Cubiktech", status: "past", credit: "WITH", logo: "/assets/images/clients/client-2.png" },
+    { name: "Dear Sir Bari Sir", status: "past", credit: "WITH", logo: "/assets/images/clients/client-3.png" },
+    { name: "BPUT Odisha", status: "past", credit: "EVENT CONTENT FOR, 2024", logo: "/assets/images/clients/client-4.png" },
+    { name: "MO Nimapada", status: "past", credit: "WITH", logo: "/assets/images/clients/client-5.png" },
+    { name: "GDG Ranchi", status: "past", credit: "MEDIA PARTNER, DEVFEST 2025", logo: "/assets/images/clients/client-6.png" },
+    { name: "Master Chef Rourkela", status: "past", credit: "WITH", logo: "/assets/images/clients/client-7-mark.png" },
 ];
 
 // ─── About / Skills Tags ─────────────────────────────────
@@ -75,8 +61,6 @@ export const PACKAGES: PackageItem[] = [
         id: "reels",
         badge: "Reels",
         name: "Reel Retainer",
-        price: "₹8,000",
-        pricePer: "/ month",
         description: "For creators and small brands who want consistent, high-quality reels every week.",
         features: [
             "4 edited reels per month",
@@ -85,88 +69,69 @@ export const PACKAGES: PackageItem[] = [
             "Delivered in 3 days",
             "Trending audio suggestions",
         ],
-        ctaText: "Connect",
-        ctaLink: "",
-        emailSubject: "Reel Retainer Inquiry",
+        ctaText: "Ask for a quote",
+        emailSubject: "Quote request: Reel Retainer",
     },
     {
         id: "brand",
-        badge: "⭐ Most Popular",
+        badge: "Brand",
         name: "Brand Starter",
-        price: "₹12,000",
-        pricePer: "/ project",
-        description: "Perfect for small businesses launching online — get a full digital identity in one shot.",
+        description: "Includes a mobile-responsive 1-page landing website, 3 motion graphics or banners, and a logo animation.",
         features: [
             "1-page landing website",
             "3 motion graphics / banners",
             "Logo animation",
             "Mobile responsive design",
-            "Delivered in 7 days",
         ],
-        ctaText: "Connect",
-        ctaLink: "",
-        emailSubject: "Brand Starter Inquiry",
-        featured: true,
+        ctaText: "Ask for a quote",
+        emailSubject: "Quote request: Brand Starter",
     },
     {
         id: "video",
         badge: "Video",
         name: "Full Video Starter",
-        price: "₹15,000",
-        pricePer: "/ project",
-        priceNote: "*Price may vary depending on content need",
         description: "High-quality editing for long-form / full-size videos up to 30 mins (Podcast, Comedy, Gaming, Story).",
         features: [
             "Up to 30 mins video editing",
             "Premium sound designing",
             "Custom motion graphics",
             "2 revision rounds included",
-            "Delivered in 7 days",
-            "Thumbnail design (+ addl. charges)",
+            "Thumbnail design on request",
         ],
-        ctaText: "Connect",
-        ctaLink: "",
-        emailSubject: "Full Video Starter Inquiry",
+        ctaText: "Ask for a quote",
+        emailSubject: "Quote request: Full Video Starter",
     },
     {
         id: "webdev",
         badge: "Web Dev",
         name: "Landing Page",
-        price: "₹15,000",
-        pricePer: "/ project",
         description: "Fast, clean, conversion-ready landing page for your product, startup, or portfolio.",
         features: [
             "Custom HTML/CSS/JS or React",
             "Fully mobile responsive",
             "Contact form integration",
             "Basic SEO setup",
-            "Delivered in 5–7 days",
+            "Delivered in 5 to 7 days",
         ],
-        ctaText: "Connect",
-        ctaLink: "",
-        emailSubject: "Landing Page Inquiry",
+        ctaText: "Ask for a quote",
+        emailSubject: "Quote request: Landing Page",
     },
 ];
 
-// ─── Content Section ─────────────────────────────────────
-export const CONTENT_CARDS: ContentCard[] = [
-    { icon: "💻", title: "Dev Tutorials in Odia", subtitle: "HTML, CSS, JS, Web Dev basics" },
-    { icon: "🎬", title: "Behind the Scenes", subtitle: "Editing process, gear, workflow" },
-    { icon: "🚀", title: "Futuristic Ideas", subtitle: "Digital stories and tech experiments" },
-];
-
-export const IG_STATS = [
-    { value: "2.4K", label: "Followers" },
-    { value: "77", label: "Posts" },
-    { value: "1.7L", label: "Views / mo" },
+// ─── Channel (reel cards) ────────────────────────────────
+// Owner: set `thumb` (e.g. "/assets/channel/reel-01.webp") and `href` (real reel URL) per card.
+export const CHANNEL_REELS: ChannelReel[] = [
+    { code: "DPwqsY-EiEp", title: "Instagram reel 1 by @iamsachindada" },
+    { code: "DRupYfzjlrq", title: "Instagram reel 2 by @iamsachindada" },
+    { code: "DLqAI4YtgJd", title: "Instagram reel 3 by @iamsachindada", media: "16/9" },
 ];
 
 // ─── Contact Process Steps ───────────────────────────────
 export const PROCESS_STEPS: ProcessStep[] = [
     {
         num: "01",
-        title: "You DM me the keyword",
-        description: "No forms. No emails. Just a DM on Instagram with the package keyword.",
+        title: "You message me",
+        description: "Email me or send a DM on Instagram with the package name you want.",
     },
     {
         num: "02",
@@ -176,12 +141,12 @@ export const PROCESS_STEPS: ProcessStep[] = [
     {
         num: "03",
         title: "50% advance, work starts",
-        description: "UPI payment, work begins within 24 hours. No delays.",
+        description: "UPI payment, work begins within 24 hours.",
     },
     {
         num: "04",
         title: "Delivery + final payment",
-        description: "Files delivered, revisions done, remaining 50% cleared. Done.",
+        description: "Files delivered, revisions done, remaining 50% cleared.",
     },
 ];
 
@@ -243,16 +208,14 @@ export const EQUIPMENT: EquipmentItem[] = [
     {
         icon: "camera",
         type: "Primary Camera",
-        model: "Canon EOS",
-        image: "/assets/images/canon-camera.png",
+        model: "Sony A6700",
+        image: "/assets/images/gadgets/sony-a6700.png",
         usage: "Used for shooting production photos and high-resolution videos",
         specs: [
-            "Type: DSLR / Mirrorless",
-            "Sensor: Full-frame CMOS",
-            "ISO Range: 100–25600 (expandable)",
-            "Autofocus: Dual Pixel CMOS AF",
-            "Max Video: 4K @ 30fps, Full HD @ 120fps",
-            "Connectivity: USB, Wi-Fi, Bluetooth",
+            "Type: Mirrorless",
+            "Sensor: APS-C, 26 MP BSI CMOS",
+            "Autofocus: Real-time tracking AF",
+            "Max Video: 4K up to 120fps",
         ],
     },
     {
@@ -339,21 +302,21 @@ export const EXPERIENCE: ExperienceItem[] = [
             "Edited short-form and long-form video content for various clients and brands",
             "Created motion graphics and visual effects for promotional materials",
             "Managed end-to-end video production from concept to final delivery",
-            "For - The Viral Vir, Lenstalk Media, The Lazy IITAN",
+            "For The Viral Vir, The Lazy IITAN",
         ],
     },
     {
         role: "Media Partner",
         organization: "Google Developer Groups (Ranchi)",
-        duration: "2024",
+        duration: "2025",
         responsibilities: [
             "Capturing Every Moment for the official Devfest 2025 Ranchi.",
             "Creating, Capturing and creating short form content.",
         ],
     },
     {
-        role: "Content Creator",
-        organization: "BPUT Cultural Coordinator",
+        role: "Cultural Coordinator",
+        organization: "BPUT",
         duration: "2024",
         responsibilities: [
             "Produced video content for college events and social media channels",
@@ -373,13 +336,13 @@ export const EDUCATION: EducationItem[] = [
             "Focused on software development, problem solving, and modern web technologies. Participated in multiple hackathons and technical events.",
     },
     {
-        degree: "Higher Secondary (12th), 2023 — 72.4%",
+        degree: "Higher Secondary (12th), 2023 (72.4%)",
         institute: "Chandrasekhar Academy",
         duration: "2021 - 2023",
         description: "Focus on Learning.",
     },
     {
-        degree: "Secondary (10th), 2021 — 92.4%",
+        degree: "Secondary (10th), 2021 (92.4%)",
         institute: "Chandrasekhar Academy",
         duration: "2021 - 2022",
         description: "Focus on Learning.",

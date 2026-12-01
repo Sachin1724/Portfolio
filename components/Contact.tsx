@@ -1,327 +1,266 @@
 "use client";
 
-import { useEffect, useRef, FormEvent } from "react";
-import { MessageSquare, ClipboardList, CreditCard, CheckCircle } from "lucide-react";
-import { PROCESS_STEPS } from "@/lib/constants";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
+import Image from "next/image";
+import { useEffect, useRef, useState } from "react";
+import { useContent } from "./ContentProvider";
+import BtnArrow from "./BtnArrow";
+import { BtnCmd, BtnRec } from "./Btn";
+import ClickSpark from "./ClickSpark";
+import SectionRail from "./SectionRail";
+import SectionRule from "./SectionRule";
+import SplitText from "./SplitText";
 
-const STEP_ICONS = [
-    <MessageSquare key="msg" className="w-5 h-5 text-[var(--accent)]" />,
-    <ClipboardList key="clip" className="w-5 h-5 text-[var(--accent)]" />,
-    <CreditCard key="card" className="w-5 h-5 text-[var(--accent)]" />,
-    <CheckCircle key="check" className="w-5 h-5 text-[var(--accent)]" />
+const CONTACT_EMAIL = "sachinmallickff.19@gmail.com";
+const BRIEF_SUBJECT = "Project Brief - Sachin Dada";
+const BRIEF_BODY =
+    "Hi Sachin,\n\nI'm reaching out with a project brief.\n\nPackage / Scope:\nTimeline:\nNotes:\n";
+const BRIEF_MAILTO = `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(
+    BRIEF_SUBJECT
+)}&body=${encodeURIComponent(BRIEF_BODY)}`;
+
+const DM_KEYWORDS = [
+    { keyword: "REELS", desc: "Reel Retainer" },
+    { keyword: "VIDEO", desc: "Full Video Starter" },
+    { keyword: "BRAND", desc: "Brand Starter" },
+    { keyword: "WEBSITE", desc: "Landing Page" },
+    { keyword: "COLLAB", desc: "Brand deals / sponsorship" },
 ];
 
+type CopyState = "idle" | "copied" | "error";
+
+/**
+ * Inverted ink contact poster section with mailto CTA, clipboard copy state,
+ * Instagram DM keywords, social links, and footer line.
+ */
 export default function Contact() {
-    const sectionRef = useRef<HTMLElement>(null);
+    const { social: SOCIAL_LINKS } = useContent();
+    const resetTimerRef = useRef<number | null>(null);
+    const [copyState, setCopyState] = useState<CopyState>("idle");
+    const [sparkOff, setSparkOff] = useState(false);
 
     useEffect(() => {
-        const observer = new IntersectionObserver(
-            (entries) => {
-                entries.forEach((e, i) => {
-                    if (e.isIntersecting) {
-                        setTimeout(() => e.target.classList.add("visible"), i * 80);
-                    }
-                });
-            },
-            { threshold: 0.06 }
-        );
-        const els = sectionRef.current?.querySelectorAll(".fade-in") ?? [];
-        els.forEach((el) => observer.observe(el));
-        return () => observer.disconnect();
+        const q = window.matchMedia("(prefers-reduced-motion: reduce)");
+        const sync = () =>
+            setSparkOff(
+                q.matches ||
+                    document.documentElement.getAttribute("data-motion") === "off"
+            );
+        sync();
+        q.addEventListener("change", sync);
+        return () => q.removeEventListener("change", sync);
     }, []);
 
-    const handleMailSubmit = (e: FormEvent<HTMLFormElement>) => {
-        e.preventDefault();
-        const form = e.currentTarget;
-        const subject = (form.elements.namedItem("subject") as HTMLInputElement).value;
-        const message = (form.elements.namedItem("message") as HTMLTextAreaElement).value;
-        const mailtoLink = `mailto:sachinmallickff.19@gmail.com?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(message)}`;
-        window.location.href = mailtoLink;
+    useEffect(() => {
+        return () => {
+            if (resetTimerRef.current !== null) {
+                window.clearTimeout(resetTimerRef.current);
+            }
+        };
+    }, []);
+
+    const scheduleReset = () => {
+        if (resetTimerRef.current !== null) {
+            window.clearTimeout(resetTimerRef.current);
+        }
+        resetTimerRef.current = window.setTimeout(() => {
+            setCopyState("idle");
+        }, 2500);
     };
+
+    const handleCopyEmail = async () => {
+        try {
+            if (navigator.clipboard && window.isSecureContext) {
+                await navigator.clipboard.writeText(CONTACT_EMAIL);
+                setCopyState("copied");
+                scheduleReset();
+                return;
+            }
+            throw new Error("Clipboard API unavailable");
+        } catch {
+            try {
+                const textarea = document.createElement("textarea");
+                textarea.value = CONTACT_EMAIL;
+                textarea.setAttribute("readonly", "");
+                textarea.style.position = "fixed";
+                textarea.style.opacity = "0";
+                document.body.appendChild(textarea);
+                textarea.select();
+                const ok = document.execCommand("copy");
+                document.body.removeChild(textarea);
+                if (!ok) {
+                    throw new Error("execCommand copy failed");
+                }
+                setCopyState("copied");
+            } catch {
+                setCopyState("error");
+            }
+            scheduleReset();
+        }
+    };
+
+    const copyButtonLabel =
+        copyState === "copied"
+            ? "Copied"
+            : copyState === "error"
+              ? "Copy failed, select the address"
+              : "Copy email";
+
+    const instagramUrl =
+        SOCIAL_LINKS.find((item) => item.name === "Instagram")?.url ??
+        "https://www.instagram.com/iamsachindada";
 
     return (
         <section
             id="contact"
-            ref={sectionRef}
-            className="relative z-[1] overflow-hidden"
-            style={{ background: "var(--surface)", borderTop: "1px solid var(--border)" }}
+            data-ground="ink"
+            aria-labelledby="contact-heading"
+            className="bg-[var(--bg)] text-[var(--fg)] overflow-hidden"
         >
-            {/* Ambient glow */}
-            <div
-                className="absolute bottom-0 right-0 w-[600px] h-[600px] pointer-events-none"
-                style={{ background: "radial-gradient(circle at bottom right, rgba(249,115,22,0.05), transparent 60%)" }}
-            />
+            <div className="swiss-container pt-24 pb-12 lg:pt-36 lg:pb-16">
+                <div className="swiss-grid items-start">
+                    <SectionRail
+                        index="10"
+                        label="Contact"
+                        inverted
+                    />
 
-            <div
-                style={{
-                    padding: "var(--section-py) var(--container-px)",
-                    maxWidth: "var(--container-max)",
-                    margin: "0 auto",
-                }}
-            >
-                {/* Section label */}
-                <div className="section-label fade-in">08 — Hire Me</div>
-
-                {/* Two columns */}
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-14 lg:gap-20 mb-16">
-                    {/* ── LEFT: DM Info ── */}
-                    <div className="space-y-7 fade-in">
-                        <h2
-                            className="font-syne font-extrabold tracking-tight leading-tight"
-                            style={{ fontSize: "clamp(2rem, 5vw, 4rem)" }}
-                        >
-                            Let&apos;s Work
-                            <br />
-                            <span style={{ color: "var(--accent)" }}>Together.</span>
-                        </h2>
-
-                        <p className="text-[1.05rem] text-[var(--muted)] leading-relaxed" style={{ maxWidth: "440px" }}>
-                            I don&apos;t do cold calls or long email chains.{" "}
-                            <strong className="text-[var(--text)]">Just DM me on Instagram</strong>{" "}
-                            with a keyword below, tell me what you need, and we get started.
-                        </p>
-
-                        {/* DM keywords — glass card */}
-                        <div
-                            className="p-5"
-                            style={{
-                                border: "1px solid rgba(34,197,94,0.25)",
-                                background: "rgba(34,197,94,0.03)",
-                                borderRadius: "var(--radius-card)",
-                                backdropFilter: "blur(8px)",
-                            }}
-                        >
-                            <div className="font-mono text-[0.62rem] text-[var(--odia)] tracking-[0.18em] uppercase mb-4">
-                                How to reach me
-                            </div>
-                            <div className="grid grid-cols-1 gap-2">
-                                {[
-                                    { keyword: "REELS",   desc: "Reel editing package" },
-                                    { keyword: "VIDEO",   desc: "Full-size video package" },
-                                    { keyword: "BRAND",   desc: "Brand starter package" },
-                                    { keyword: "WEBSITE", desc: "Landing page" },
-                                    { keyword: "COLLAB",  desc: "Brand deals / sponsorship" },
-                                ].map(({ keyword, desc }) => (
-                                    <div key={keyword} className="flex items-center gap-3 py-1.5">
-                                        <span
-                                            className="font-mono text-[0.62rem] font-bold px-2 py-0.5 flex-shrink-0"
-                                            style={{
-                                                color: "var(--odia)",
-                                                background: "rgba(34,197,94,0.1)",
-                                                border: "1px solid rgba(34,197,94,0.25)",
-                                                borderRadius: "var(--radius-sm)",
-                                            }}
-                                        >
-                                            &quot;{keyword}&quot;
-                                        </span>
-                                        <span className="font-mono text-[0.65rem] text-[var(--muted)]">→ {desc}</span>
-                                    </div>
-                                ))}
-                            </div>
-                        </div>
-
-                        {/* Social links — glass cards */}
-                        <div className="space-y-3">
-                            {[
-                                { href: "https://instagram.com/iamsachindada", label: "Instagram — @iamsachindada", badge: "Primary", accent: "#e1306c" },
-                                { href: "https://youtube.com/@sachindadaorginals", label: "YouTube — @sachindadaorginals", badge: "Content", accent: "#ff0000" },
-                            ].map(({ href, label, badge, accent }) => (
-                                <a
-                                    key={href}
-                                    href={href}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="flex items-center gap-4 px-5 py-4 transition-all duration-300 group"
-                                    style={{
-                                        background: "linear-gradient(180deg, var(--glass-bg), var(--glass-bg-subtle))",
-                                        border: "1px solid var(--glass-border)",
-                                        borderRadius: "var(--radius-card)",
-                                        backdropFilter: "blur(8px)",
-                                    }}
-                                    onMouseEnter={(e) => {
-                                        (e.currentTarget as HTMLElement).style.borderColor = `${accent}50`;
-                                        (e.currentTarget as HTMLElement).style.boxShadow = `0 12px 36px rgba(0,0,0,0.4), 0 0 16px ${accent}15`;
-                                        (e.currentTarget as HTMLElement).style.transform = "translateY(-3px)";
-                                    }}
-                                    onMouseLeave={(e) => {
-                                        (e.currentTarget as HTMLElement).style.borderColor = "var(--glass-border)";
-                                        (e.currentTarget as HTMLElement).style.boxShadow = "";
-                                        (e.currentTarget as HTMLElement).style.transform = "";
-                                    }}
-                                >
-                                    <div
-                                        className="w-2.5 h-2.5 rounded-full flex-shrink-0"
-                                        style={{ background: accent, boxShadow: `0 0 8px ${accent}` }}
+                    <div className="swiss-content min-w-0">
+                        <div className="grid grid-cols-1 lg:grid-cols-9 gap-10 lg:gap-6 items-end">
+                            <div className="lg:col-span-5 min-w-0">
+                                <div id="contact-heading" tabIndex={-1}>
+                                    <SplitText
+                                        tag="h2"
+                                        text="SEND THE BRIEF"
+                                        textAlign="left"
+                                        splitType="chars"
+                                        effect="rise"
+                                        mask
+                                        duration={0.9}
+                                        delay={22}
+                                        threshold={0.2}
+                                        rootMargin="-40px"
+                                        className="display-mask font-display uppercase text-paper text-[clamp(2.75rem,6.8vw,6.625rem)] leading-[0.96] tracking-[0.01em] block pb-[0.14em]"
                                     />
-                                    <span className="font-mono text-sm text-[var(--text)] group-hover:text-[var(--text)] flex-1">{label}</span>
-                                    <span className="font-mono text-[0.6rem] text-[var(--muted)] uppercase tracking-[0.1em]">{badge}</span>
-                                </a>
-                            ))}
-                        </div>
-                    </div>
+                                </div>
 
-                    {/* ── RIGHT: Glowing process timeline ── */}
-                    <div className="fade-in">
-                        <div className="font-mono text-[0.65rem] text-[var(--accent)] tracking-[0.18em] uppercase mb-8">
-                            How it works
-                        </div>
-
-                        <div className="relative">
-                            {/* Vertical glowing line */}
-                            <div
-                                className="absolute left-[19px] top-0 bottom-0 w-px"
-                                style={{
-                                    background: "linear-gradient(180deg, var(--accent), rgba(249,115,22,0.2), transparent)",
-                                }}
-                            />
-
-                            <div className="space-y-0">
-                                {PROCESS_STEPS.map((step, i) => (
-                                    <div
-                                        key={step.num}
-                                        className="relative flex gap-6 pb-8 last:pb-0 group"
+                                <ClickSpark
+                                    sparkColor="#CCFF33"
+                                    sparkCount={8}
+                                    sparkSize={10}
+                                    sparkRadius={22}
+                                    duration={400}
+                                    disabled={sparkOff}
+                                >
+                                <div className="mt-8 flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3 sm:gap-4">
+                                    <BtnRec
+                                        href={BRIEF_MAILTO}
+                                        className="w-full sm:w-auto"
                                     >
-                                        {/* Icon node — glass circle */}
-                                        <div
-                                            className="relative z-10 w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0 text-lg transition-all duration-300 group-hover:scale-110"
-                                            style={{
-                                                background: "var(--glass-border-subtle)",
-                                                border: "1px solid rgba(249,115,22,0.3)",
-                                                boxShadow: "0 0 0 4px var(--surface), 0 0 12px rgba(249,115,22,0.1)",
-                                                fontSize: "1.1rem",
-                                                backdropFilter: "blur(8px)",
-                                            }}
-                                        >
-                                            {STEP_ICONS[i]}
-                                        </div>
+                                        Email me the brief
+                                    </BtnRec>
 
-                                        {/* Content */}
-                                        <div className="pt-2">
-                                            <div className="flex items-center gap-2 mb-1">
-                                                <span className="font-mono text-[0.6rem] text-[var(--accent)] tracking-[0.1em]">
-                                                    {step.num}
-                                                </span>
-                                                <h3 className="font-syne text-[0.95rem] font-bold text-[var(--text)]">
-                                                    {step.title}
-                                                </h3>
-                                            </div>
-                                            <p className="text-sm text-[var(--muted)] leading-relaxed">
-                                                {step.description}
-                                            </p>
-                                        </div>
-                                    </div>
-                                ))}
+                                    <BtnCmd
+                                        href={instagramUrl}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="w-full sm:w-auto"
+                                    >
+                                        DM @iamsachindada
+                                    </BtnCmd>
+                                </div>
+
+                                <div className="mt-6 flex flex-wrap items-center gap-3 sm:gap-4">
+                                    <span className="font-body text-[18px] sm:text-[20px] font-medium text-paper select-all break-all">
+                                        {CONTACT_EMAIL}
+                                    </span>
+
+                                    <BtnCmd onCopy={handleCopyEmail} doneLabel="copied">
+                                        {copyButtonLabel}
+                                    </BtnCmd>
+
+                                    <span className="sr-only" aria-live="polite">
+                                        {copyState === "copied"
+                                            ? "Email address copied to clipboard."
+                                            : copyState === "error"
+                                              ? "Copy failed, select the email address manually."
+                                              : ""}
+                                    </span>
+                                </div>
+                                </ClickSpark>
+                            </div>
+
+                            <div className="lg:col-span-4 min-w-0">
+                                <div className="relative w-full aspect-square lg:aspect-[4/5] overflow-hidden">
+                                    <div
+                                        aria-hidden="true"
+                                        className="pointer-events-none absolute inset-x-0 bottom-0 top-[78%] lg:top-[58%] bg-lime z-0"
+                                    />
+                                    <Image
+                                        src="/assets/sachin-portrait.webp"
+                                        alt=""
+                                        width={1200}
+                                        height={1931}
+                                        quality={80}
+                                        sizes="(min-width: 1024px) 28vw, 92vw"
+                                        onLoad={() => ScrollTrigger.refresh()}
+                                        className="pointer-events-none select-none absolute left-1/2 top-[3%] lg:top-[4%] w-[120%] max-w-none h-auto -translate-x-[50.5%] z-10"
+                                    />
+                                </div>
                             </div>
                         </div>
-                    </div>
-                </div>
 
-                {/* ── Glass email form panel ── */}
-                <div className="fade-in" style={{ maxWidth: "680px", margin: "0 auto" }}>
-                    <div
-                        className="relative overflow-hidden"
-                        style={{
-                            background: "linear-gradient(180deg, var(--glass-bg), var(--glass-bg-subtle))",
-                            backdropFilter: "blur(16px)",
-                            border: "1px solid var(--glass-border)",
-                            borderRadius: "var(--radius-card)",
-                            boxShadow: "0 20px 60px rgba(0,0,0,0.4), 0 0 0 1px rgba(249,115,22,0.05)",
-                        }}
-                    >
-                        {/* Top glow line */}
-                        <div
-                            className="absolute top-0 left-0 right-0 h-px"
-                            style={{ background: "linear-gradient(90deg, transparent, var(--accent), transparent)", opacity: 0.6, borderRadius: "var(--radius-card) var(--radius-card) 0 0" }}
-                        />
+                        <SectionRule ground="ink" className="mt-12 lg:mt-14" />
+                        <div className="pt-8 grid grid-cols-1 lg:grid-cols-9 gap-8 lg:gap-6">
+                            <div className="lg:col-span-5 space-y-4">
+                                <h3 className="font-body text-[16px] font-medium text-paper">
+                                    Or DM a keyword on Instagram
+                                </h3>
+                                <ul className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2.5 pt-1 m-0 p-0 list-none">
+                                    {DM_KEYWORDS.map((item) => (
+                                        <li
+                                            key={item.keyword}
+                                            className="flex items-baseline gap-2.5 min-w-0"
+                                        >
+                                            <span className="font-mono text-[12px] uppercase tracking-[0.06em] text-paper border border-[var(--border)] rounded-[2px] px-2 py-0.5 shrink-0">
+                                                {item.keyword}
+                                            </span>
+                                            <span className="font-body text-[15px] text-[var(--muted)] min-w-0">
+                                                {item.desc}
+                                            </span>
+                                        </li>
+                                    ))}
+                                </ul>
+                            </div>
 
-                        <div className="p-8 md:p-10">
-                            <h3 className="font-syne text-2xl font-extrabold tracking-tight mb-1">
-                                Direct Mail
-                            </h3>
-                            <p className="text-sm text-[var(--muted)] mb-8 leading-relaxed">
-                                Prefer email? This form formats a direct email straight to my inbox.
-                            </p>
-
-                            <form onSubmit={handleMailSubmit} className="space-y-5">
-                                <div>
-                                    <label className="block font-mono text-[0.65rem] text-[var(--accent)] uppercase tracking-[0.12em] mb-2">
-                                        Subject
-                                    </label>
-                                    <input
-                                        type="text"
-                                        name="subject"
-                                        placeholder="What are we building?"
-                                        required
-                                        className="w-full px-4 py-3.5 text-sm outline-none transition-all duration-300 font-syne"
-                                        style={{
-                                            background: "var(--bg)",
-                                            border: "1px solid var(--glass-border-light)",
-                                            color: "var(--text)",
-                                            borderRadius: "var(--radius-pill)",
-                                        }}
-                                        onFocus={(e) => {
-                                            (e.target as HTMLElement).style.borderColor = "rgba(249,115,22,0.5)";
-                                            (e.target as HTMLElement).style.boxShadow = "0 0 12px rgba(249,115,22,0.08)";
-                                        }}
-                                        onBlur={(e) => {
-                                            (e.target as HTMLElement).style.borderColor = "var(--glass-border-light)";
-                                            (e.target as HTMLElement).style.boxShadow = "";
-                                        }}
-                                    />
-                                </div>
-
-                                <div>
-                                    <label className="block font-mono text-[0.65rem] text-[var(--accent)] uppercase tracking-[0.12em] mb-2">
-                                        Message
-                                    </label>
-                                    <textarea
-                                        name="message"
-                                        placeholder="Describe your project, budget, and timeline..."
-                                        required
-                                        rows={5}
-                                        className="w-full px-4 py-3.5 text-sm outline-none transition-all duration-300 resize-y font-syne"
-                                        style={{
-                                            background: "var(--bg)",
-                                            border: "1px solid var(--glass-border-light)",
-                                            color: "var(--text)",
-                                            borderRadius: "var(--radius-pill)",
-                                        }}
-                                        onFocus={(e) => {
-                                            (e.target as HTMLElement).style.borderColor = "rgba(249,115,22,0.5)";
-                                            (e.target as HTMLElement).style.boxShadow = "0 0 12px rgba(249,115,22,0.08)";
-                                        }}
-                                        onBlur={(e) => {
-                                            (e.target as HTMLElement).style.borderColor = "var(--glass-border-light)";
-                                            (e.target as HTMLElement).style.boxShadow = "";
-                                        }}
-                                    />
-                                </div>
-
-                                <button
-                                    type="submit"
-                                    className="w-full py-4 font-mono text-sm font-bold tracking-[0.12em] uppercase transition-all duration-300"
-                                    style={{
-                                        background: "var(--accent)",
-                                        color: "#000",
-                                        border: "none",
-                                        cursor: "pointer",
-                                        borderRadius: "var(--radius-pill)",
-                                    }}
-                                    onMouseEnter={(e) => {
-                                        (e.currentTarget as HTMLElement).style.background = "var(--accent2)";
-                                        (e.currentTarget as HTMLElement).style.boxShadow = "0 8px 30px rgba(249,115,22,0.35)";
-                                        (e.currentTarget as HTMLElement).style.transform = "translateY(-2px)";
-                                    }}
-                                    onMouseLeave={(e) => {
-                                        (e.currentTarget as HTMLElement).style.background = "var(--accent)";
-                                        (e.currentTarget as HTMLElement).style.boxShadow = "";
-                                        (e.currentTarget as HTMLElement).style.transform = "";
-                                    }}
-                                >
-                                    Send Message →
-                                </button>
-                            </form>
+                            <div className="lg:col-span-4 space-y-4">
+                                <h3 className="font-body text-[16px] font-medium text-paper">
+                                    Elsewhere
+                                </h3>
+                                <ul className="grid grid-cols-2 gap-3 m-0 p-0 list-none">
+                                    {SOCIAL_LINKS.map((social) => (
+                                        <li key={social.name}>
+                                            <a
+                                                href={social.url}
+                                                target="_blank"
+                                                rel="noopener noreferrer"
+                                                className="btn-link"
+                                            >
+                                                <span>{social.name}</span>
+                                                <BtnArrow />
+                                            </a>
+                                        </li>
+                                    ))}
+                                </ul>
+                            </div>
                         </div>
+
+                        <SectionRule ground="ink" className="mt-16" />
+                        <footer className="pt-6">
+                            <p className="font-body text-[13px] text-[var(--muted)]">
+                                © 2026 Sachidananda Mallick (Sachin Dada). Odisha, India.
+                            </p>
+                        </footer>
                     </div>
                 </div>
             </div>

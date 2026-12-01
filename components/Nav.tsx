@@ -221,7 +221,7 @@ export default function Nav() {
         <header
             ref={navRef}
             data-ground="ink"
-            className={`pointer-events-none fixed inset-x-0 top-3 z-50 text-[var(--fg)] transition-transform duration-300 ease-out focus-within:translate-y-0 motion-reduce:transition-none ${hidden && !open ? "-translate-y-[130%]" : ""}`}
+            className={`pointer-events-none fixed inset-x-0 top-3 z-50 text-[var(--fg)] transition-transform duration-300 ease-out motion-reduce:transition-none ${open ? "" : `focus-within:translate-y-0 ${hidden ? "-translate-y-[130%]" : ""}`}`}
         >
             <nav
                 aria-label="Primary"
@@ -314,7 +314,7 @@ export default function Nav() {
                 aria-modal="true"
                 aria-label="Menu"
                 hidden={!open}
-                className="pointer-events-auto fixed inset-0 -z-10 flex flex-col justify-between bg-ink/95 px-6 pb-8 pt-28 backdrop-blur-2xl lg:hidden"
+                className={`pointer-events-auto fixed inset-0 -z-10 ${open ? "flex" : "hidden"} flex-col justify-between bg-ink/95 px-6 pb-8 pt-28 backdrop-blur-2xl lg:!hidden`}
             >
                 <ul className="m-0 flex list-none flex-col gap-1 p-0">
                     {NAV_ITEMS.map((item, i) => (

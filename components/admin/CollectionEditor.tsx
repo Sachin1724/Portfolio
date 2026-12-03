@@ -4,7 +4,7 @@ import { useState } from "react";
 import type { Collection, Field } from "@/lib/admin-schemas";
 
 const input =
-    "w-full rounded-lg border border-paper/20 bg-paper/[0.05] px-3 py-2 font-body text-[14px] text-paper outline-none focus:border-lime";
+    "w-full border border-hair bg-surface px-3 py-2 font-sans text-[14px] text-fg outline-none focus:border-rule";
 
 function FieldInput({ f, value, onChange }: { f: Field; value: any; onChange: (v: any) => void }) {
     if (f.t === "area") return <textarea rows={3} className={input} value={value ?? ""} onChange={(e) => onChange(e.target.value)} />;
@@ -62,7 +62,7 @@ export default function CollectionEditor({ def, items, onChange }: Props) {
         onChange(next);
         setSel(j);
     };
-    const btn = "rounded-lg border border-paper/25 px-3 py-1.5 font-mono text-[12px] uppercase text-paper hover:bg-paper/10";
+    const btn = "rounded-[2px] border border-hair px-3 py-1.5 font-mono text-[12px] uppercase text-fg hover:border-rule hover:bg-surface-2";
 
     return (
         <div className="grid gap-6 lg:grid-cols-[260px_minmax(0,1fr)]">
@@ -73,8 +73,8 @@ export default function CollectionEditor({ def, items, onChange }: Props) {
                             <button
                                 type="button"
                                 onClick={() => setSel(n)}
-                                className={`w-full truncate rounded-lg px-3 py-2 text-left font-body text-[14px] ${
-                                    n === i ? "bg-lime text-[#111111]" : "text-paper hover:bg-paper/10"
+                                className={`w-full truncate rounded-[2px] px-3 py-2 text-left font-sans text-[14px] ${
+                                    n === i ? "bg-accent text-[#111111]" : "text-fg hover:bg-surface-2"
                                 }`}
                             >
                                 {def.title(it)}
@@ -115,7 +115,7 @@ export default function CollectionEditor({ def, items, onChange }: Props) {
                         </button>
                         <button
                             type="button"
-                            className={`${btn} !border-rec text-rec`}
+                            className={`${btn} border-rule text-fg`}
                             onClick={() => {
                                 if (!confirm(`Delete "${def.title(item)}"?`)) return;
                                 onChange(items.filter((_, n) => n !== i));
@@ -128,15 +128,15 @@ export default function CollectionEditor({ def, items, onChange }: Props) {
                     <div className="grid gap-4">
                         {def.fields.map((f) => (
                             <label key={f.k} className="block">
-                                <span className="mb-1 block font-mono text-[12px] uppercase tracking-[0.06em] text-paper/70">{f.label}</span>
+                                <span className="mb-1 block font-mono text-[12px] uppercase tracking-[0.02em] text-muted">{f.label}</span>
                                 <FieldInput f={f} value={item[f.k]} onChange={(v) => patch(f.k, v)} />
-                                {f.hint ? <span className="mt-1 block text-[12px] text-paper/50">{f.hint}</span> : null}
+                                {f.hint ? <span className="mt-1 block text-[12px] text-muted">{f.hint}</span> : null}
                             </label>
                         ))}
                     </div>
                 </div>
             ) : (
-                <p className="m-0 text-paper/60">Nothing here yet. Use "Add new".</p>
+                <p className="m-0 text-muted">Nothing here yet. Use &quot;Add new&quot;.</p>
             )}
         </div>
     );

@@ -1,58 +1,104 @@
-"use client";
+import type { ReactNode } from "react";
+import Magnetic from "./Magnetic";
 
-import { useEffect, useState, type ReactNode } from "react";
-import BtnArrow from "./BtnArrow";
-import GlareHover from "./GlareHover";
-import HoldButton from "./HoldButton";
-import Magnet from "./Magnet";
-import StarBorder from "./StarBorder";
-
-interface MotionCaps {
-    canHover: boolean;
-    reducedMotion: boolean;
+/**
+ * Renders a button label twice (second copy aria-hidden) inside .btn-roll
+ * for the vertical hover text-roll animation while keeping accessible names unchanged.
+ */
+export function BtnLabel({
+    children,
+    className = "",
+}: {
+    children: ReactNode;
+    className?: string;
+}) {
+    return (
+        <span className={`btn-roll ${className}`.trim()}>
+            <span className="btn-roll-track">
+                <span className="btn-roll-text">{children}</span>
+                <span className="btn-roll-text" aria-hidden="true">
+                    {children}
+                </span>
+            </span>
+        </span>
+    );
 }
 
-function useMotionCaps(): MotionCaps {
-    const [caps, setCaps] = useState<MotionCaps>({
-        canHover: false,
-        reducedMotion: false,
-    });
+export interface BtnProps {
+    children: ReactNode;
+    variant?: "primary" | "secondary";
+    size?: "md" | "sm";
+    href?: string;
+    type?: "button" | "submit" | "reset";
+    className?: string;
+    ariaLabel?: string;
+    target?: string;
+    rel?: string;
+    download?: boolean;
+    disabled?: boolean;
+    tabIndex?: number;
+    onClick?: (e: React.MouseEvent<HTMLElement>) => void;
+}
 
-    useEffect(() => {
-        const pointerQuery = window.matchMedia(
-            "(hover: hover) and (pointer: fine)"
+/**
+ * Plain Swiss button / anchor using the shared .btn CSS primitives (2px radius, 1px --rule border, 44px target).
+ */
+export function Btn({
+    children,
+    variant = "primary",
+    size = "md",
+    href,
+    type = "button",
+    className = "",
+    ariaLabel,
+    target,
+    rel,
+    download,
+    disabled,
+    tabIndex,
+    onClick,
+}: BtnProps) {
+    const classes = `btn ${
+        variant === "primary" ? "btn-primary" : "btn-secondary"
+    } ${size === "sm" ? "btn-sm" : ""} ${className}`.trim();
+
+    const content = <BtnLabel>{children}</BtnLabel>;
+
+    if (href !== undefined) {
+        const anchor = (
+            <a
+                href={href}
+                aria-label={ariaLabel}
+                target={target}
+                rel={rel}
+                download={download}
+                tabIndex={tabIndex}
+                onClick={onClick}
+                className={classes}
+            >
+                {content}
+            </a>
         );
-        const reduceQuery = window.matchMedia(
-            "(prefers-reduced-motion: reduce)"
-        );
+        return variant === "primary" ? <Magnetic>{anchor}</Magnetic> : anchor;
+    }
 
-        const sync = () => {
-            const motionOff =
-                document.documentElement.getAttribute("data-motion") === "off";
-            setCaps({
-                canHover: pointerQuery.matches,
-                reducedMotion: reduceQuery.matches || motionOff,
-            });
-        };
-
-        sync();
-        pointerQuery.addEventListener("change", sync);
-        reduceQuery.addEventListener("change", sync);
-
-        const observer = new MutationObserver(sync);
-        observer.observe(document.documentElement, {
-            attributes: true,
-            attributeFilter: ["data-motion"],
-        });
-
-        return () => {
-            pointerQuery.removeEventListener("change", sync);
-            reduceQuery.removeEventListener("change", sync);
-            observer.disconnect();
-        };
-    }, []);
-
-    return caps;
+    const button = (
+        <button
+            type={type}
+            aria-label={ariaLabel}
+            disabled={disabled}
+            tabIndex={tabIndex}
+            onClick={onClick}
+            className={classes}
+        >
+            {content}
+        </button>
+    );
+    return variant === "primary" && !disabled ? (
+        <Magnetic>{button}</Magnetic>
+    ) : (
+        button
+    );
 }
 
 export interface BtnRecProps {
@@ -69,15 +115,12 @@ export interface BtnRecProps {
 }
 
 /**
- * Primary lime CTA with red REC tally dot and BtnArrow.
- * Desktop fine-pointer uses Magnet + hover-only StarBorder; compact (Nav) and
- * touch/reduced-motion render a static 48px-tall link.
+ * Primary CTA link styled with plain .btn-primary classes.
  */
 export function BtnRec({
     href,
     children,
     compact = false,
-    ground = "ink",
     className = "",
     ariaLabel,
     target,
@@ -85,87 +128,20 @@ export function BtnRec({
     tabIndex,
     onClick,
 }: BtnRecProps) {
-    const { canHover, reducedMotion } = useMotionCaps();
-    const borderClass = ground === "paper" ? "border-ink" : "border-lime";
-
-    const content = (
-        <>
-            <span
-                aria-hidden="true"
-                className="w-2 h-2 rounded-full bg-rec shrink-0 rec-dot"
-            />
-            <span>{children}</span>
-            <BtnArrow />
-        </>
-    );
-
-    if (compact) {
-        return (
-            <a
-                href={href}
-                aria-label={ariaLabel}
-                target={target}
-                rel={rel}
-                tabIndex={tabIndex}
-                onClick={onClick}
-                className={`btn-cinema btn-cinema-arrow inline-flex items-center justify-between gap-2 min-h-[48px] px-2.5 sm:px-3.5 bg-lime text-[#111111] border-[1.5px] ${borderClass} rounded-xl font-body text-[13px] sm:text-[14px] font-medium leading-none whitespace-nowrap no-underline focus-visible:outline-2 focus-visible:outline-offset-[3px] focus-visible:outline-[var(--focus)] ${className}`.trim()}
-            >
-                {content}
-            </a>
-        );
-    }
-
-    if (!canHover || reducedMotion) {
-        return (
-            <a
-                href={href}
-                aria-label={ariaLabel}
-                target={target}
-                rel={rel}
-                tabIndex={tabIndex}
-                onClick={onClick}
-                className={`btn-cinema btn-cinema-arrow inline-flex items-center justify-between gap-3 min-h-[48px] px-5 bg-lime text-[#111111] border-[1.5px] ${borderClass} rounded-xl font-body text-[15px] font-medium leading-none no-underline focus-visible:outline-2 focus-visible:outline-offset-[3px] focus-visible:outline-[var(--focus)] ${className}`.trim()}
-            >
-                {content}
-            </a>
-        );
-    }
-
-    const isFullWidth = className.includes("w-full");
-
     return (
-        <Magnet
-            magnetStrength={6}
-            maxOffset={6}
-            padding={48}
-            wrapperClassName={isFullWidth ? "w-full sm:w-auto" : undefined}
-            innerClassName={isFullWidth ? "w-full sm:w-auto" : undefined}
-        >
-            <StarBorder
-                as="a"
+        <Magnetic>
+            <a
                 href={href}
                 aria-label={ariaLabel}
                 target={target}
                 rel={rel}
                 tabIndex={tabIndex}
                 onClick={onClick}
-                hover="reveal"
-                backgroundColor="#CCFF33"
-                textColor="#111111"
-                color="#111111"
-                trailColor="rgba(17, 17, 17, 0.4)"
-                borderColor={ground === "paper" ? "#111111" : "#CCFF33"}
-                thickness={1.5}
-                radius={12}
-                stars={1}
-                glow={0}
-                sparkle={false}
-                duration={3.2}
-                className={`btn-cinema btn-cinema-arrow cursor-pointer !inline-flex !items-center !justify-between !gap-3 min-h-[48px] !px-5 !py-0 font-body text-[15px] font-medium !leading-none no-underline focus-visible:!outline-2 focus-visible:!outline-offset-[3px] focus-visible:!outline-[var(--focus)] ${className}`.trim()}
+                className={`btn btn-primary ${compact ? "btn-sm" : ""} ${className}`.trim()}
             >
-                {content}
-            </StarBorder>
-        </Magnet>
+                <BtnLabel>{children}</BtnLabel>
+            </a>
+        </Magnetic>
     );
 }
 
@@ -182,13 +158,11 @@ export interface BtnGhostProps {
 }
 
 /**
- * Secondary ghost CTA with amber GlareHover leak sweep (hover on desktop, tap on mobile)
- * and 1px border (paper/40 on ink, ink on paper).
+ * Secondary CTA link styled with plain .btn-secondary classes.
  */
 export function BtnGhost({
     href,
     children,
-    ground = "ink",
     className = "",
     ariaLabel,
     target,
@@ -196,59 +170,18 @@ export function BtnGhost({
     tabIndex,
     onClick,
 }: BtnGhostProps) {
-    const { canHover, reducedMotion } = useMotionCaps();
-    const borderColor =
-        ground === "paper" ? "#111111" : "rgb(var(--c-paper) / 0.4)";
-    const textClass = ground === "paper" ? "text-ink" : "text-paper";
-    const staticBorderClass =
-        ground === "paper" ? "border-ink" : "border-paper/40";
-
-    const innerLinkClass = `btn-cinema btn-cinema-arrow inline-flex items-center justify-between gap-3 w-full min-h-[48px] px-5 bg-transparent ${textClass} font-body text-[15px] font-medium leading-none no-underline`;
-
-    if (reducedMotion) {
-        return (
-            <a
-                href={href}
-                aria-label={ariaLabel}
-                target={target}
-                rel={rel}
-                tabIndex={tabIndex}
-                onClick={onClick}
-                className={`${innerLinkClass} border ${staticBorderClass} rounded-xl focus-visible:outline-2 focus-visible:outline-offset-[3px] focus-visible:outline-[var(--focus)] ${className}`.trim()}
-            >
-                <span>{children}</span>
-                <BtnArrow />
-            </a>
-        );
-    }
-
     return (
-        <GlareHover
-            glareColor="#FFB23F"
-            glareOpacity={0.35}
-            glareAngle={-30}
-            playOnce
-            mode={canHover ? "hover" : "click"}
-            borderRadius="12px"
-            background="transparent"
-            borderColor={borderColor}
-            width=""
-            height=""
-            className={`[&:has(:focus-visible)]:outline [&:has(:focus-visible)]:outline-2 [&:has(:focus-visible)]:outline-offset-[3px] [&:has(:focus-visible)]:outline-[var(--focus)] ${className}`.trim()}
+        <a
+            href={href}
+            aria-label={ariaLabel}
+            target={target}
+            rel={rel}
+            tabIndex={tabIndex}
+            onClick={onClick}
+            className={`btn btn-secondary ${className}`.trim()}
         >
-            <a
-                href={href}
-                aria-label={ariaLabel}
-                target={target}
-                rel={rel}
-                tabIndex={tabIndex}
-                onClick={onClick}
-                className={`${innerLinkClass} focus-visible:outline-2 focus-visible:outline-offset-[-3px] focus-visible:outline-[var(--focus)]`}
-            >
-                <span>{children}</span>
-                <BtnArrow />
-            </a>
-        </GlareHover>
+            <BtnLabel>{children}</BtnLabel>
+        </a>
     );
 }
 
@@ -282,18 +215,10 @@ export interface BtnCmdCopyProps extends BtnCmdBaseProps {
 export type BtnCmdProps = BtnCmdLinkProps | BtnCmdCopyProps;
 
 /**
- * Terminal-style monospace CTA with "$ " prefix, 1px border, and caret.
- * Supports either an anchor link or a tap/hold HoldButton copy trigger.
+ * Secondary link or action button styled with plain .btn-secondary classes.
  */
 export function BtnCmd(props: BtnCmdProps) {
-    const {
-        children,
-        ground = "ink",
-        className = "",
-        ariaLabel,
-    } = props;
-    const borderClass = ground === "paper" ? "border-ink" : "border-paper/40";
-    const textClass = ground === "paper" ? "text-ink" : "text-paper";
+    const { children, className = "", ariaLabel } = props;
 
     if ("href" in props && props.href) {
         return (
@@ -304,62 +229,24 @@ export function BtnCmd(props: BtnCmdProps) {
                 rel={props.rel}
                 tabIndex={props.tabIndex}
                 onClick={props.onClick}
-                className={`btn-cinema btn-cinema-arrow btn-cmd inline-flex items-center justify-between gap-3 min-h-[48px] px-5 bg-transparent ${textClass} border ${borderClass} rounded-xl font-mono text-[14px] leading-none tracking-[0.02em] tabular-nums no-underline focus-visible:outline-2 focus-visible:outline-offset-[3px] focus-visible:outline-[var(--focus)] ${className}`.trim()}
+                className={`btn btn-secondary ${className}`.trim()}
             >
-                <span className="inline-flex items-center gap-2 min-w-0">
-                    <span
-                        aria-hidden="true"
-                        className="btn-cmd-prefix text-[var(--muted)] shrink-0"
-                    >
-                        $
-                    </span>
-                    <span className="truncate">{children}</span>
-                    <span
-                        aria-hidden="true"
-                        className="btn-cmd-caret inline-block w-[0.45em] h-[1.05em] bg-current opacity-65 shrink-0"
-                    />
-                </span>
-                <BtnArrow />
+                <BtnLabel>{children}</BtnLabel>
             </a>
         );
     }
 
-    const { onCopy, doneLabel = "copied" } = props as BtnCmdCopyProps;
+    const { onCopy, tabIndex } = props as BtnCmdCopyProps;
 
     return (
-        <HoldButton
-            onTap={onCopy}
-            onHold={onCopy}
-            holdTime={600}
-            fillColor="#CCFF33"
-            fillTextColor="#111111"
-            backgroundColor={ground === "paper" ? "rgb(var(--c-paper))" : "rgb(var(--c-ink))"}
-            textColor={ground === "paper" ? "rgb(var(--c-ink))" : "rgb(var(--c-paper))"}
-            doneLabel={
-                <span className="inline-flex items-center gap-2 font-mono text-[14px] tracking-[0.02em] tabular-nums">
-                    <span aria-hidden="true">$</span>
-                    <span>{doneLabel}</span>
-                </span>
-            }
-            resetAfter={1800}
-            radius={12}
-            wave={false}
-            glow={false}
-            className={`btn-cmd !h-auto min-h-[48px] !px-5 font-mono text-[14px] tracking-[0.02em] tabular-nums border border-solid ${borderClass} rounded-xl focus-visible:!outline-2 focus-visible:!outline-offset-[3px] focus-visible:!outline-[var(--focus)] ${className}`.trim()}
+        <button
+            type="button"
+            aria-label={ariaLabel}
+            tabIndex={tabIndex}
+            onClick={onCopy}
+            className={`btn btn-secondary btn-sm ${className}`.trim()}
         >
-            <span className="inline-flex items-center gap-2">
-                <span
-                    aria-hidden="true"
-                    className="btn-cmd-prefix text-current opacity-70"
-                >
-                    $
-                </span>
-                <span>{children}</span>
-                <span
-                    aria-hidden="true"
-                    className="btn-cmd-caret inline-block w-[0.45em] h-[1.05em] bg-current opacity-65"
-                />
-            </span>
-        </HoldButton>
+            <BtnLabel>{children}</BtnLabel>
+        </button>
     );
 }

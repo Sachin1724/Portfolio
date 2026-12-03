@@ -1,6 +1,7 @@
 export interface Project {
     id: string;
     title: string;
+    type?: string;
     description: string;
     image?: string;
     thumbnail?: string;
@@ -64,6 +65,10 @@ export interface ClientItem {
     credit?: string;
     scope?: string;
     url?: string;
+    /** Wordmark treatment on the client wall */
+    wordmark?: "heavy" | "light" | "stacked" | "serif" | "wide" | "mono" | "tight" | "outline";
+    /** Transparent PNG or SVG; replaces the wordmark and is shown in grey */
+    logoMono?: string;
 }
 
 export interface ChannelReel {

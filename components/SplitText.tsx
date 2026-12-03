@@ -14,6 +14,7 @@ export interface SplitTextProps {
   text: string;
   className?: string;
   delay?: number;
+  timelineDelay?: number;
   duration?: number;
   ease?: string | ((t: number) => number);
   splitType?: 'chars' | 'words' | 'lines' | 'words, chars';
@@ -89,6 +90,7 @@ const SplitText = ({
   text,
   className = '',
   delay = 50,
+  timelineDelay = 0,
   duration = 1.25,
   ease,
   splitType = 'chars',
@@ -143,6 +145,7 @@ const SplitText = ({
       }
 
       const finish = () => {
+        el.dataset.accent = 'done';
         if (completedTextRef.current === text) return;
         completedTextRef.current = text;
         onCompleteRef.current?.();
@@ -153,6 +156,8 @@ const SplitText = ({
         finish();
         return;
       }
+
+      if (completedTextRef.current !== text) el.dataset.accent = 'pending';
 
       const startPct = (1 - threshold) * 100;
       const marginMatch = /^(-?\d+(?:\.\d+)?)(px|em|rem|%)?$/.exec(rootMargin);
@@ -371,6 +376,7 @@ const SplitText = ({
           }
           if (revealed) return undefined;
           intro = reveal(true, {
+            delay: timelineDelay,
             scrollTrigger:
               trigger === 'load'
                 ? undefined
@@ -396,6 +402,7 @@ const SplitText = ({
       el.addEventListener('click', onClick);
 
       return () => {
+        delete el.dataset.accent;
         cancelAnimationFrame(raf);
         queued?.kill();
         busy?.kill();
@@ -416,6 +423,7 @@ const SplitText = ({
       dependencies: [
         text,
         delay,
+        timelineDelay,
         duration,
         ease,
         splitType,
@@ -452,7 +460,15 @@ const SplitText = ({
         visibility: ready ? undefined : 'hidden'
       }}
     >
-      {text}
+      {text.split('*').map((part, i) =>
+        i % 2 ? (
+          <em key={i} className="accent-word">
+            {part}
+          </em>
+        ) : (
+          part
+        )
+      )}
     </Tag>
   );
 };

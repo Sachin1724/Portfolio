@@ -1,75 +1,96 @@
-import { baseName, CHAPTERS } from "@/lib/chapters";
+"use client";
+
+import gsap from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { useGSAP } from "@gsap/react";
+import { useRef, type ReactNode } from "react";
+import { prefersReducedMotion, registerSwissMotion } from "@/lib/motion";
+import ScrambleText from "./ScrambleText";
+
+registerSwissMotion();
 
 interface SectionRailProps {
-    /** Two-digit section index, e.g. "02" */
+    /** Two-digit section index, e.g. "01" */
     index: string;
-    /** Sentence-case section label, e.g. "Brands" or "Work" */
+    /** Section label, e.g. "Work" (rendered as "01 / WORK") */
     label: string;
-    /** Use paper-on-ink colors for inverted dark sections */
-    inverted?: boolean;
+    /** Heading slot rendered in columns 4-12 on desktop, stacked below on mobile */
+    children?: ReactNode;
     className?: string;
+    /** Render on the always-dark client band */
+    dark?: boolean;
 }
 
 /**
- * Shared Swiss structural rail block (columns 1-3 on desktop, single line on mobile).
+ * Shared Swiss section header: full-width 1px --rule line draws from left,
+ * "01 / WORK" mono label types/fades in, followed by the heading SplitText reveal.
  */
 export default function SectionRail({
     index,
     label,
-    inverted = false,
+    children,
     className = "",
+    dark = false,
 }: SectionRailProps) {
-    const borderColor = inverted ? "border-paper/30" : "border-ink";
-    const indexColor = inverted ? "text-graphite-ink" : "text-graphite";
-    const labelColor = inverted ? "text-paper" : "text-ink";
-    const chapter = CHAPTERS.find((c) => c.sc === index);
+    const containerRef = useRef<HTMLDivElement>(null);
+    const ruleRef = useRef<HTMLDivElement>(null);
+
+    const fullLabel = `${index} / ${label}`;
+
+    useGSAP(
+        () => {
+            const el = containerRef.current;
+            const rule = ruleRef.current;
+            if (!el || !rule || prefersReducedMotion()) return;
+
+            const tl = gsap.timeline({
+                scrollTrigger: {
+                    trigger: el,
+                    start: "top 85%",
+                    once: true,
+                },
+            });
+
+            tl.fromTo(
+                rule,
+                { scaleX: 0, willChange: "transform" },
+                {
+                    scaleX: 1,
+                    duration: 0.9,
+                    ease: "swissInOut",
+                    clearProps: "willChange",
+                },
+                0
+            );
+
+            return () => {
+                ScrollTrigger.getAll().forEach((st) => {
+                    if (st.trigger === el) st.kill();
+                });
+            };
+        },
+        { dependencies: [fullLabel], scope: containerRef, revertOnUpdate: true }
+    );
 
     return (
-        <aside
-            className={`swiss-rail flex flex-wrap items-baseline gap-x-3 gap-y-2 border-b ${borderColor} pb-3 lg:border-b-0 lg:pb-0 ${className}`.trim()}
-        >
-            <span
-                className={`font-mono text-[12px] leading-none tabular-nums ${indexColor}`}
-            >
-                {index}
-            </span>
-            <span
-                className={`font-body text-[15px] leading-none font-medium ${labelColor}`}
-            >
-                {label}
-            </span>
-            {chapter ? (
-                <>
-                    <p
-                        className={`basis-full m-0 font-mono text-[12px] leading-snug tabular-nums ${indexColor}`}
-                    >
-                        SC {index} {label.toUpperCase()} TAKE 1
-                        <br />
-                        {chapter.file}
+        <div ref={containerRef} className={`w-full ${className}`.trim()}>
+            <div
+                ref={ruleRef}
+                aria-hidden="true"
+                className={`h-px w-full origin-left ${dark ? "bg-[#F2F1EC]" : "bg-rule"}`}
+            />
+            <div className="swiss-grid items-start pt-6">
+                <div className="swiss-rail">
+                    <p className={`m-0 font-mono text-[12px] sm:text-[13px] uppercase tracking-[0.02em] tabular-nums ${dark ? "text-[#8E8E88]" : "text-muted"}`}>
+                        <ScrambleText text={fullLabel.toUpperCase()} delay={300} />
                     </p>
-                    <ul
-                        aria-hidden="true"
-                        className={`hidden lg:block basis-full m-0 mt-4 p-0 list-none font-mono text-[12px] leading-[1.7] ${indexColor}`}
-                    >
-                        <li>app/page.tsx</li>
-                        {CHAPTERS.map((c, i) => (
-                            <li key={c.id}>
-                                {i === CHAPTERS.length - 1 ? "└─ " : "├─ "}
-                                <span
-                                    className={
-                                        c.sc === index
-                                            ? "bg-lime text-[#111111] px-1"
-                                            : ""
-                                    }
-                                >
-                                    {c.sc === index ? "> " : ""}
-                                    {baseName(c.file)}
-                                </span>
-                            </li>
-                        ))}
-                    </ul>
-                </>
-            ) : null}
-        </aside>
+                </div>
+                {children ? (
+                    <div className="swiss-content min-w-0">
+                        {children}
+                    </div>
+                ) : null}
+            </div>
+        </div>
     );
 }

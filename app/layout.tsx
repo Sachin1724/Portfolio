@@ -1,61 +1,52 @@
 import type { Metadata, Viewport } from "next";
-import { Anton, Inter, Instrument_Serif, JetBrains_Mono } from "next/font/google";
+import { Bricolage_Grotesque, Instrument_Serif, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 import SmoothScroll from "@/components/SmoothScroll";
 import { SOCIAL_LINKS } from "@/lib/constants";
 
-// Anton (SIL OFL): heavy tall condensed display, matches the owner's reference set.
-const anton = Anton({
+const bricolage = Bricolage_Grotesque({
     subsets: ["latin"],
-    weight: "400",
-    variable: "--font-display",
+    axes: ["opsz", "wdth"],
+    variable: "--font-sans",
     display: "swap",
 });
 
-// Hero-only editorial serif (roman + italic).
 const instrumentSerif = Instrument_Serif({
     subsets: ["latin"],
     weight: "400",
-    style: ["normal", "italic"],
+    style: "italic",
     variable: "--font-serif",
-    display: "swap",
-});
-
-// TODO swap to self-hosted General Sans
-const inter = Inter({
-    subsets: ["latin"],
-    variable: "--font-body",
     display: "swap",
 });
 
 const jetbrainsMono = JetBrains_Mono({
     subsets: ["latin"],
-    weight: "400",
+    weight: ["400", "500"],
     variable: "--font-mono",
     display: "swap",
 });
 
-const SITE_URL = "https://sachidanandamallick.vercel.app";
-const PAGE_TITLE = "Sachin Dada | Video Editor and Web Developer, Odisha";
+const SITE_URL = "https://iamsachindada.com";
+const PAGE_TITLE = "Sachin Dada, independent developer and product builder";
 const PAGE_DESCRIPTION =
-    "Video editor and web developer from Odisha. Reels, brand videos, websites and online stores for creators and small businesses. Also teaches web development in Odia.";
+    "I'm Sachidananda Mallick. I design and ship production sites with Next.js, TypeScript and Node.js, from the first sketch to the deploy. 10+ client projects so far.";
 
 const personJsonLd = {
     "@context": "https://schema.org",
     "@type": "Person",
     name: "Sachidananda Mallick",
     alternateName: "Sachin Dada",
-    jobTitle: "Video Editor and Web Developer",
+    jobTitle: "Independent developer and product builder",
     url: SITE_URL,
     sameAs: SOCIAL_LINKS.map((link) => link.url),
 };
 
 export const viewport: Viewport = {
     themeColor: [
-        { media: "(prefers-color-scheme: dark)", color: "#111111" },
-        { media: "(prefers-color-scheme: light)", color: "#E6E2D8" },
+        { media: "(prefers-color-scheme: light)", color: "#F4F3EE" },
+        { media: "(prefers-color-scheme: dark)", color: "#0D0D0D" },
     ],
-    colorScheme: "dark light",
+    colorScheme: "light dark",
 };
 
 export const metadata: Metadata = {
@@ -65,16 +56,17 @@ export const metadata: Metadata = {
     keywords: [
         "Sachin Dada",
         "Sachidananda Mallick",
-        "Web Developer",
-        "Video Editor",
+        "Independent developer and product builder",
+        "Next.js Developer",
+        "TypeScript",
         "Freelancer",
-        "Odia Tech Creator",
         "Odisha",
     ],
     openGraph: {
         title: PAGE_TITLE,
         description: PAGE_DESCRIPTION,
         type: "website",
+        url: SITE_URL,
     },
     twitter: {
         card: "summary_large_image",
@@ -91,11 +83,11 @@ export default function RootLayout({
     return (
         <html lang="en" suppressHydrationWarning>
             <body
-                className={`${anton.variable} ${instrumentSerif.variable} ${inter.variable} ${jetbrainsMono.variable} bg-paper text-ink font-body antialiased`}
+                className={`${bricolage.variable} ${instrumentSerif.variable} ${jetbrainsMono.variable} bg-bg text-fg font-sans antialiased`}
             >
                 <script
                     dangerouslySetInnerHTML={{
-                        __html: `try{var t=localStorage.getItem("theme");if(t!=="light"&&t!=="dark")t=matchMedia("(prefers-color-scheme: light)").matches?"light":"dark";document.documentElement.dataset.theme=t}catch(e){document.documentElement.dataset.theme="dark"}`,
+                        __html: `try{var t=localStorage.getItem("theme");if(t!=="light"&&t!=="dark")t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.dataset.theme=t}catch(e){document.documentElement.dataset.theme="light"}`,
                     }}
                 />
                 <a href="#main" className="skip-link">

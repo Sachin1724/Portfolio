@@ -43,8 +43,34 @@
   ],
   "DEV_PROJECTS": [
     {
+      "id": "skyro",
+      "title": "Skyro Private Limited",
+      "type": "E-commerce site and billing system",
+      "description": "Storefront and the billing system behind it, built for an active client.",
+      "category": "dev"
+    },
+    {
+      "id": "odia-iamsoubh",
+      "title": "odia.iamsoubh.com",
+      "type": "Website and e-commerce pages",
+      "description": "I build and manage the site and its store pages as the business needs them.",
+      "live_url": "https://odia.iamsoubh.com",
+      "image": "/assets/images/work/odia-iamsoubh.jpg",
+      "category": "dev"
+    },
+    {
+      "id": "dristy-marketplace",
+      "title": "Dristy Marketplace",
+      "type": "B2B quick-commerce platform",
+      "description": "Wholesale ordering that moves stock from factory straight to retailers, fast.",
+      "live_url": "https://dristymarketplace.com/",
+      "image": "/assets/images/work/dristy.jpg",
+      "category": "dev"
+    },
+    {
       "id": "1",
       "title": "Solaris",
+      "type": "Solar panel management system",
       "image": "/assets/images/solaris.jpg",
       "description": "Full-stack Solar Panel Management System.",
       "tech_stack": ["Next.js", "TypeScript", "MongoDB", "Stripe"],

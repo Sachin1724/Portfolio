@@ -1,268 +1,564 @@
 "use client";
 
-import { ScrollTrigger } from "gsap/ScrollTrigger";
-import Image from "next/image";
-import { useEffect, useRef, useState } from "react";
+import gsap from "gsap";
+import { CustomEase } from "gsap/CustomEase";
+import { useLenis } from "lenis/react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { BOOKING_URL, CONTACT_EMAIL, openCallRequest } from "@/lib/booking";
+import { BtnLabel } from "./Btn";
+import { showToast } from "@/lib/toast";
 import { useContent } from "./ContentProvider";
-import BtnArrow from "./BtnArrow";
-import { BtnCmd, BtnRec } from "./Btn";
-import ClickSpark from "./ClickSpark";
+import FooterWordmark from "./FooterWordmark";
+import Magnetic from "./Magnetic";
 import SectionRail from "./SectionRail";
-import SectionRule from "./SectionRule";
 import SplitText from "./SplitText";
 
-const CONTACT_EMAIL = "sachinmallickff.19@gmail.com";
-const BRIEF_SUBJECT = "Project Brief - Sachin Dada";
-const BRIEF_BODY =
-    "Hi Sachin,\n\nI'm reaching out with a project brief.\n\nPackage / Scope:\nTimeline:\nNotes:\n";
-const BRIEF_MAILTO = `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(
-    BRIEF_SUBJECT
-)}&body=${encodeURIComponent(BRIEF_BODY)}`;
+gsap.registerPlugin(CustomEase);
+CustomEase.create("swissOut", "0.23,1,0.32,1");
 
-const DM_KEYWORDS = [
-    { keyword: "REELS", desc: "Reel Retainer" },
-    { keyword: "VIDEO", desc: "Full Video Starter" },
-    { keyword: "BRAND", desc: "Brand Starter" },
-    { keyword: "WEBSITE", desc: "Landing Page" },
-    { keyword: "COLLAB", desc: "Brand deals / sponsorship" },
-];
+const SCOPE_KEYS = ["landing", "business", "commerce", "app"] as const;
+type ScopeKey = (typeof SCOPE_KEYS)[number];
 
-type CopyState = "idle" | "copied" | "error";
+const FALLBACK_SCOPE_LABELS: Record<ScopeKey, string> = {
+    landing: "Landing pages",
+    business: "Business websites with an admin panel",
+    commerce: "Online stores and billing",
+    app: "Custom web apps and B2B platforms",
+};
+
+const TIMELINE_OPTIONS = [
+    "1 to 2 weeks",
+    "2 to 4 weeks",
+    "Flexible",
+] as const;
+
+type CopyState = "idle" | "copied" | "fallback";
+
+interface ScopeOption {
+    key: ScopeKey;
+    label: string;
+}
+
+function resolveScopeKey(
+    raw: string | null | undefined,
+    options: ScopeOption[]
+): ScopeKey | null {
+    if (!raw) return null;
+    const normalized = raw.trim().toLowerCase();
+    if (!normalized) return null;
+
+    const byKey = options.find((opt) => opt.key === normalized);
+    if (byKey) return byKey.key;
+
+    const byLabel = options.find(
+        (opt) => opt.label.toLowerCase() === normalized
+    );
+    if (byLabel) return byLabel.key;
+
+    return null;
+}
+
+function readScopeFromLocation(options: ScopeOption[]): {
+    key: ScopeKey | null;
+    fromContactHash: boolean;
+} {
+    const searchType = new URLSearchParams(window.location.search).get("type");
+    const rawHash = window.location.hash || "";
+    const hashQueryIndex = rawHash.indexOf("?");
+    const hashType =
+        hashQueryIndex >= 0
+            ? new URLSearchParams(rawHash.slice(hashQueryIndex + 1)).get("type")
+            : null;
+
+    const key = resolveScopeKey(hashType ?? searchType, options);
+    return {
+        key,
+        fromContactHash: rawHash.toLowerCase().startsWith("#contact"),
+    };
+}
 
 /**
- * Inverted ink contact poster section with mailto CTA, clipboard copy state,
- * Instagram DM keywords, social links, and footer line.
+ * 06 / CONTACT: Swiss scope builder form with radio-chip project type & timeline,
+ * notes textarea, mailto brief, booking helper, clipboard copy, socials, and footer.
  */
 export default function Contact() {
-    const { social: SOCIAL_LINKS } = useContent();
-    const resetTimerRef = useRef<number | null>(null);
-    const [copyState, setCopyState] = useState<CopyState>("idle");
-    const [sparkOff, setSparkOff] = useState(false);
+    const { packages: PACKAGES, social: SOCIAL_LINKS } = useContent();
+    const lenis = useLenis();
 
-    useEffect(() => {
-        const q = window.matchMedia("(prefers-reduced-motion: reduce)");
-        const sync = () =>
-            setSparkOff(
-                q.matches ||
-                    document.documentElement.getAttribute("data-motion") === "off"
+    const scopeOptions = useMemo<ScopeOption[]>(() => {
+        return SCOPE_KEYS.map((key) => {
+            const match = PACKAGES.find(
+                (pkg) =>
+                    pkg.emailSubject?.trim().toLowerCase() === key ||
+                    pkg.id?.trim().toLowerCase() === key
             );
-        sync();
-        q.addEventListener("change", sync);
-        return () => q.removeEventListener("change", sync);
-    }, []);
+            return {
+                key,
+                label: match?.name || FALLBACK_SCOPE_LABELS[key],
+            };
+        });
+    }, [PACKAGES]);
+
+    const [projectType, setProjectType] = useState<ScopeKey | "">("");
+    const [timeline, setTimeline] = useState<string>("");
+    const [notes, setNotes] = useState("");
+    const [typeError, setTypeError] = useState(false);
+    const [mailtoOpened, setMailtoOpened] = useState(false);
+    const [copyState, setCopyState] = useState<CopyState>("idle");
+    const [submitting, setSubmitting] = useState(false);
+    const [pulse, setPulse] = useState<{ key: ScopeKey; n: number } | null>(null);
+    const projectTypeRef = useRef<ScopeKey | "">("");
+    const submitTimersRef = useRef<number[]>([]);
+
+    const radioRefs = useRef<Record<ScopeKey, HTMLInputElement | null>>({
+        landing: null,
+        business: null,
+        commerce: null,
+        app: null,
+    });
+    const emailTextRef = useRef<HTMLSpanElement>(null);
+    const resetTimerRef = useRef<number | null>(null);
+
+    const selectScope = useCallback(
+        (key: ScopeKey, preventScroll: boolean) => {
+            setProjectType(key);
+            projectTypeRef.current = key;
+            setTypeError(false);
+            window.requestAnimationFrame(() => {
+                radioRefs.current[key]?.focus({ preventScroll });
+            });
+        },
+        []
+    );
 
     useEffect(() => {
+        const { key, fromContactHash } = readScopeFromLocation(scopeOptions);
+        if (key) {
+            selectScope(key, !fromContactHash);
+        }
+
+        const onScopeSelect = (event: Event) => {
+            const detail = (event as CustomEvent<string>).detail;
+            const resolved = resolveScopeKey(detail, scopeOptions);
+            if (resolved) {
+                selectScope(resolved, true);
+            }
+        };
+
+        const onHashChange = () => {
+            const next = readScopeFromLocation(scopeOptions);
+            if (next.key) {
+                selectScope(next.key, !next.fromContactHash);
+            }
+        };
+
+        // After the scroll lands, pulse the chosen chip's square once.
+        const onScopeLanded = () => {
+            const key = projectTypeRef.current;
+            if (key) setPulse((prev) => ({ key, n: (prev?.n ?? 0) + 1 }));
+        };
+
+        window.addEventListener("scope:select", onScopeSelect);
+        window.addEventListener("scope:landed", onScopeLanded);
+        window.addEventListener("hashchange", onHashChange);
+        return () => {
+            window.removeEventListener("scope:landed", onScopeLanded);
+            window.removeEventListener("scope:select", onScopeSelect);
+            window.removeEventListener("hashchange", onHashChange);
+        };
+    }, [scopeOptions, selectScope]);
+
+    useEffect(() => {
+        const submitTimers = submitTimersRef.current;
         return () => {
             if (resetTimerRef.current !== null) {
                 window.clearTimeout(resetTimerRef.current);
             }
+            submitTimers.forEach((id) => window.clearTimeout(id));
         };
     }, []);
 
-    const scheduleReset = () => {
-        if (resetTimerRef.current !== null) {
-            window.clearTimeout(resetTimerRef.current);
+    const selectedOption = scopeOptions.find((opt) => opt.key === projectType);
+
+    const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+        e.preventDefault();
+        if (!selectedOption) {
+            setTypeError(true);
+            radioRefs.current[scopeOptions[0].key]?.focus();
+            return;
         }
-        resetTimerRef.current = window.setTimeout(() => {
+
+        const subject = `New project: ${selectedOption.label}`;
+        const bodyLines = [
+            "Hi Sachin,",
+            "",
+            `Project type: ${selectedOption.label}`,
+            `Timeline: ${timeline || "Not specified"}`,
+            `Notes: ${notes.trim() || "None"}`,
+            "",
+        ];
+        const href = `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(
+            subject
+        )}&body=${encodeURIComponent(bodyLines.join("\n"))}`;
+
+        const open = () => {
+            window.location.href = href;
+            setMailtoOpened(true);
             setCopyState("idle");
-        }, 2500);
+        };
+        if (submitting) return;
+        if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+            open();
+            return;
+        }
+        // Brief label swap (200ms crossfade) before the mailto fires.
+        setSubmitting(true);
+        submitTimersRef.current.push(
+            window.setTimeout(() => {
+                open();
+                submitTimersRef.current.push(
+                    window.setTimeout(() => setSubmitting(false), 400)
+                );
+            }, 260)
+        );
+    };
+
+    const handleRequestCall = () => {
+        openCallRequest(selectedOption?.label);
+        if (!BOOKING_URL) {
+            setMailtoOpened(true);
+            setCopyState("idle");
+        }
+    };
+
+    const selectFallbackEmail = () => {
+        const el = emailTextRef.current;
+        if (!el) return;
+        const range = document.createRange();
+        range.selectNodeContents(el);
+        const sel = window.getSelection();
+        sel?.removeAllRanges();
+        sel?.addRange(range);
     };
 
     const handleCopyEmail = async () => {
         try {
-            if (navigator.clipboard && window.isSecureContext) {
-                await navigator.clipboard.writeText(CONTACT_EMAIL);
-                setCopyState("copied");
-                scheduleReset();
-                return;
+            if (!navigator.clipboard) {
+                throw new Error("Clipboard API unavailable");
             }
-            throw new Error("Clipboard API unavailable");
+            await navigator.clipboard.writeText(CONTACT_EMAIL);
+            setCopyState("copied");
+            showToast("Email copied");
+            if (resetTimerRef.current !== null) {
+                window.clearTimeout(resetTimerRef.current);
+            }
+            resetTimerRef.current = window.setTimeout(() => {
+                setCopyState("idle");
+            }, 2000);
         } catch {
-            try {
-                const textarea = document.createElement("textarea");
-                textarea.value = CONTACT_EMAIL;
-                textarea.setAttribute("readonly", "");
-                textarea.style.position = "fixed";
-                textarea.style.opacity = "0";
-                document.body.appendChild(textarea);
-                textarea.select();
-                const ok = document.execCommand("copy");
-                document.body.removeChild(textarea);
-                if (!ok) {
-                    throw new Error("execCommand copy failed");
-                }
-                setCopyState("copied");
-            } catch {
-                setCopyState("error");
-            }
-            scheduleReset();
+            setCopyState("fallback");
+            selectFallbackEmail();
         }
     };
 
-    const copyButtonLabel =
-        copyState === "copied"
-            ? "Copied"
-            : copyState === "error"
-              ? "Copy failed, select the address"
-              : "Copy email";
+    const handleBackToTop = (e: React.MouseEvent<HTMLAnchorElement>) => {
+        const mainEl = document.getElementById("main");
+        if (!mainEl) return;
+        e.preventDefault();
 
-    const instagramUrl =
-        SOCIAL_LINKS.find((item) => item.name === "Instagram")?.url ??
-        "https://www.instagram.com/iamsachindada";
+        const reduceMotion = window.matchMedia(
+            "(prefers-reduced-motion: reduce)"
+        ).matches;
+
+        if (lenis && !reduceMotion) {
+            lenis.scrollTo(0, {
+                onComplete: () => {
+                    mainEl.focus({ preventScroll: true });
+                },
+            });
+        } else {
+            window.scrollTo({ top: 0, behavior: "auto" });
+            mainEl.focus({ preventScroll: true });
+        }
+    };
 
     return (
         <section
             id="contact"
-            data-ground="ink"
             aria-labelledby="contact-heading"
-            className="bg-[var(--bg)] text-[var(--fg)] overflow-hidden"
+            className="bg-bg text-fg"
         >
-            <div className="swiss-container pt-24 pb-12 lg:pt-36 lg:pb-16">
-                <div className="swiss-grid items-start">
-                    <SectionRail
-                        index="10"
-                        label="Contact"
-                        inverted
-                    />
+            <div className="swiss-container pt-16 pb-12 sm:pt-24 sm:pb-14 lg:pt-32 lg:pb-16">
+                <SectionRail index="07" label="Contact">
+                    <div id="contact-heading">
+                        <SplitText
+                            tag="h2"
+                            text="What do you want to *build*?"
+                            textAlign="left"
+                            splitType="lines"
+                            mask
+                            from={{ yPercent: 105 }}
+                            to={{ yPercent: 0 }}
+                            duration={0.6}
+                            delay={60}
+                            ease="swissOut"
+                            threshold={0.2}
+                            rootMargin="-40px"
+                            className="font-display text-h2 tracking-[-0.02em] leading-[0.92] text-fg block w-full"
+                        />
+                    </div>
+                    <p className="lede">
+                        Pick a project type and timeline, then email the brief or request a call.
+                    </p>
+                </SectionRail>
 
+                <div className="swiss-grid mt-10 sm:mt-12">
                     <div className="swiss-content min-w-0">
-                        <div className="grid grid-cols-1 lg:grid-cols-9 gap-10 lg:gap-6 items-end">
-                            <div className="lg:col-span-5 min-w-0">
-                                <div id="contact-heading" tabIndex={-1}>
-                                    <SplitText
-                                        tag="h2"
-                                        text="SEND THE BRIEF"
-                                        textAlign="left"
-                                        splitType="chars"
-                                        effect="rise"
-                                        mask
-                                        duration={0.9}
-                                        delay={22}
-                                        threshold={0.2}
-                                        rootMargin="-40px"
-                                        className="display-mask font-display uppercase text-paper text-[clamp(2.75rem,6.8vw,6.625rem)] leading-[0.96] tracking-[0.01em] block pb-[0.14em]"
-                                    />
-                                </div>
-
-                                <ClickSpark
-                                    sparkColor="#CCFF33"
-                                    sparkCount={8}
-                                    sparkSize={10}
-                                    sparkRadius={22}
-                                    duration={400}
-                                    disabled={sparkOff}
+                        <form
+                            noValidate
+                            onSubmit={handleSubmit}
+                            className="max-w-[68ch] space-y-8"
+                        >
+                            {/* PROJECT TYPE FIELDSET */}
+                            <fieldset className="m-0 min-w-0 border-0 p-0">
+                                <legend className="float-left mr-4 mb-3 p-0 font-mono text-[12px] uppercase tracking-[0.02em] text-muted">
+                                    Project type
+                                </legend>
+                                <div
+                                    id="contact-type-error"
+                                    aria-live="polite"
+                                    className="mb-3 min-h-[18px] font-mono text-[12px] tracking-[0.02em] text-fg"
                                 >
-                                <div className="mt-8 flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3 sm:gap-4">
-                                    <BtnRec
-                                        href={BRIEF_MAILTO}
-                                        className="w-full sm:w-auto"
-                                    >
-                                        Email me the brief
-                                    </BtnRec>
-
-                                    <BtnCmd
-                                        href={instagramUrl}
-                                        target="_blank"
-                                        rel="noopener noreferrer"
-                                        className="w-full sm:w-auto"
-                                    >
-                                        DM @iamsachindada
-                                    </BtnCmd>
+                                    {typeError ? (
+                                        <span className="inline-flex items-center gap-2 underline decoration-accent underline-offset-4">
+                                            <span
+                                                aria-hidden="true"
+                                                className="inline-block h-2 w-2 shrink-0 bg-accent"
+                                            />
+                                            <span>Pick a project type first</span>
+                                        </span>
+                                    ) : null}
                                 </div>
 
-                                <div className="mt-6 flex flex-wrap items-center gap-3 sm:gap-4">
-                                    <span className="font-body text-[18px] sm:text-[20px] font-medium text-paper select-all break-all">
-                                        {CONTACT_EMAIL}
-                                    </span>
-
-                                    <BtnCmd onCopy={handleCopyEmail} doneLabel="copied">
-                                        {copyButtonLabel}
-                                    </BtnCmd>
-
-                                    <span className="sr-only" aria-live="polite">
-                                        {copyState === "copied"
-                                            ? "Email address copied to clipboard."
-                                            : copyState === "error"
-                                              ? "Copy failed, select the email address manually."
-                                              : ""}
-                                    </span>
-                                </div>
-                                </ClickSpark>
-                            </div>
-
-                            <div className="lg:col-span-4 min-w-0">
-                                <div className="relative w-full aspect-square lg:aspect-[4/5] overflow-hidden">
-                                    <div
-                                        aria-hidden="true"
-                                        className="pointer-events-none absolute inset-x-0 bottom-0 top-[78%] lg:top-[58%] bg-lime z-0"
-                                    />
-                                    <Image
-                                        src="/assets/sachin-portrait.webp"
-                                        alt=""
-                                        width={1200}
-                                        height={1931}
-                                        quality={80}
-                                        sizes="(min-width: 1024px) 28vw, 92vw"
-                                        onLoad={() => ScrollTrigger.refresh()}
-                                        className="pointer-events-none select-none absolute left-1/2 top-[3%] lg:top-[4%] w-[120%] max-w-none h-auto -translate-x-[50.5%] z-10"
-                                    />
-                                </div>
-                            </div>
-                        </div>
-
-                        <SectionRule ground="ink" className="mt-12 lg:mt-14" />
-                        <div className="pt-8 grid grid-cols-1 lg:grid-cols-9 gap-8 lg:gap-6">
-                            <div className="lg:col-span-5 space-y-4">
-                                <h3 className="font-body text-[16px] font-medium text-paper">
-                                    Or DM a keyword on Instagram
-                                </h3>
-                                <ul className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2.5 pt-1 m-0 p-0 list-none">
-                                    {DM_KEYWORDS.map((item) => (
-                                        <li
-                                            key={item.keyword}
-                                            className="flex items-baseline gap-2.5 min-w-0"
-                                        >
-                                            <span className="font-mono text-[12px] uppercase tracking-[0.06em] text-paper border border-[var(--border)] rounded-[2px] px-2 py-0.5 shrink-0">
-                                                {item.keyword}
-                                            </span>
-                                            <span className="font-body text-[15px] text-[var(--muted)] min-w-0">
-                                                {item.desc}
-                                            </span>
-                                        </li>
-                                    ))}
-                                </ul>
-                            </div>
-
-                            <div className="lg:col-span-4 space-y-4">
-                                <h3 className="font-body text-[16px] font-medium text-paper">
-                                    Elsewhere
-                                </h3>
-                                <ul className="grid grid-cols-2 gap-3 m-0 p-0 list-none">
-                                    {SOCIAL_LINKS.map((social) => (
-                                        <li key={social.name}>
-                                            <a
-                                                href={social.url}
-                                                target="_blank"
-                                                rel="noopener noreferrer"
-                                                className="btn-link"
+                                <div className="clear-left flex flex-wrap gap-2.5">
+                                    {scopeOptions.map((option) => {
+                                        const isChecked =
+                                            projectType === option.key;
+                                        return (
+                                            <label
+                                                key={option.key}
+                                                className="inline-flex min-h-[44px] max-w-full items-center"
                                             >
-                                                <span>{social.name}</span>
-                                                <BtnArrow />
-                                            </a>
-                                        </li>
-                                    ))}
-                                </ul>
-                            </div>
-                        </div>
+                                                <input
+                                                    ref={(el) => {
+                                                        radioRefs.current[
+                                                            option.key
+                                                        ] = el;
+                                                    }}
+                                                    type="radio"
+                                                    name="projectType"
+                                                    value={option.key}
+                                                    checked={isChecked}
+                                                    aria-describedby={
+                                                        typeError
+                                                            ? "contact-type-error"
+                                                            : undefined
+                                                    }
+                                                    onChange={() => {
+                                                        setProjectType(
+                                                            option.key
+                                                        );
+                                                        projectTypeRef.current =
+                                                            option.key;
+                                                        setTypeError(false);
+                                                    }}
+                                                    className="peer sr-only"
+                                                />
+                                                <span className="chip-control inline-flex min-h-[44px] max-w-full items-center gap-2 rounded-[10px] border border-hair bg-surface px-3.5 py-2 text-left font-sans text-[14px] sm:text-[15px] font-medium leading-[1.3] text-fg transition-colors duration-150 hover:border-rule hover:bg-surface-2 peer-checked:border-rule peer-checked:bg-accent peer-checked:text-on-accent peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-accent [overflow-wrap:anywhere]">
+                                                    <span
+                                                        aria-hidden="true"
+                                                        className={`h-2 w-2 shrink-0 bg-on-accent ${
+                                                            isChecked
+                                                                ? pulse?.key === option.key
+                                                                    ? "chip-square-pulse inline-block"
+                                                                    : "chip-square-in inline-block"
+                                                                : "hidden"
+                                                        }`}
+                                                        key={
+                                                            pulse?.key === option.key
+                                                                ? `p${pulse.n}`
+                                                                : "s"
+                                                        }
+                                                    />
+                                                    <span>{option.label}</span>
+                                                </span>
+                                            </label>
+                                        );
+                                    })}
+                                </div>
+                            </fieldset>
 
-                        <SectionRule ground="ink" className="mt-16" />
-                        <footer className="pt-6">
-                            <p className="font-body text-[13px] text-[var(--muted)]">
-                                © 2026 Sachidananda Mallick (Sachin Dada). Odisha, India.
+                            {/* TIMELINE FIELDSET */}
+                            <fieldset className="m-0 min-w-0 border-0 p-0">
+                                <legend className="mb-3 p-0 font-mono text-[12px] uppercase tracking-[0.02em] text-muted">
+                                    Timeline
+                                </legend>
+                                <div className="flex flex-wrap gap-2.5">
+                                    {TIMELINE_OPTIONS.map((option) => {
+                                        const isChecked = timeline === option;
+                                        return (
+                                            <label
+                                                key={option}
+                                                className="inline-flex min-h-[44px] items-center"
+                                            >
+                                                <input
+                                                    type="radio"
+                                                    name="timeline"
+                                                    value={option}
+                                                    checked={isChecked}
+                                                    onChange={() =>
+                                                        setTimeline(option)
+                                                    }
+                                                    className="peer sr-only"
+                                                />
+                                                <span className="chip-control inline-flex min-h-[44px] items-center gap-2 rounded-[10px] border border-hair bg-surface px-3.5 py-2 font-sans text-[14px] sm:text-[15px] font-medium leading-[1.3] text-fg transition-colors duration-150 hover:border-rule hover:bg-surface-2 peer-checked:border-rule peer-checked:bg-accent peer-checked:text-on-accent peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-accent">
+                                                    <span
+                                                        aria-hidden="true"
+                                                        className={`h-2 w-2 shrink-0 bg-on-accent ${
+                                                            isChecked
+                                                                ? "chip-square-in inline-block"
+                                                                : "hidden"
+                                                        }`}
+                                                    />
+                                                    <span>{option}</span>
+                                                </span>
+                                            </label>
+                                        );
+                                    })}
+                                </div>
+                            </fieldset>
+
+                            {/* NOTES TEXTAREA */}
+                            <div className="min-w-0">
+                                <label
+                                    htmlFor="contact-notes"
+                                    className="mb-2 block font-mono text-[12px] uppercase tracking-[0.02em] text-muted"
+                                >
+                                    Anything else?
+                                </label>
+                                <textarea
+                                    id="contact-notes"
+                                    name="notes"
+                                    autoComplete="off"
+                                    rows={4}
+                                    value={notes}
+                                    onChange={(e) => setNotes(e.target.value)}
+                                    placeholder="Share links, goals, or features you already have in mind."
+                                    className="block w-full rounded-[10px] border border-hair bg-surface px-3.5 py-2.5 font-sans text-[15px] leading-[1.55] text-fg placeholder:text-muted focus:border-rule"
+                                />
+                            </div>
+
+                            {/* FORM ACTIONS */}
+                            <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
+                                <Magnetic className="w-full sm:w-auto">
+                                <button
+                                    type="submit"
+                                    className="btn btn-primary w-full sm:w-auto"
+                                >
+                                    {submitting ? (
+                                        <span
+                                            key="opening"
+                                            className="label-blur-in"
+                                        >
+                                            Opening your email app…
+                                        </span>
+                                    ) : (
+                                        <BtnLabel>Email this brief</BtnLabel>
+                                    )}
+                                </button>
+                                </Magnetic>
+                                <button
+                                    type="button"
+                                    onClick={handleRequestCall}
+                                    className="btn btn-secondary w-full sm:w-auto"
+                                >
+                                    <BtnLabel>Request a call</BtnLabel>
+                                </button>
+                            </div>
+
+                            {/* MAILTO STATUS & COPY FALLBACK */}
+                            <div aria-live="polite" className="min-h-0">
+                                {mailtoOpened ? (
+                                    <div className="flex flex-col gap-3 border border-hair bg-surface p-4 sm:flex-row sm:items-center sm:justify-between">
+                                        <p className="m-0 font-sans text-[14px] sm:text-[15px] leading-[1.5] text-fg [overflow-wrap:anywhere]">
+                                            Your email app should open now. If it didn&apos;t, write to{" "}
+                                            <span
+                                                ref={emailTextRef}
+                                                className="font-mono text-[13px] select-all text-fg underline decoration-hair underline-offset-4"
+                                            >
+                                                {CONTACT_EMAIL}
+                                            </span>
+                                        </p>
+                                        <div className="flex shrink-0 items-center gap-3">
+                                            <button
+                                                type="button"
+                                                onClick={handleCopyEmail}
+                                                className="btn btn-secondary btn-sm shrink-0"
+                                            >
+                                                <BtnLabel>
+                                                    {copyState === "copied"
+                                                        ? "Copied"
+                                                        : "Copy email"}
+                                                </BtnLabel>
+                                            </button>
+                                            {copyState === "fallback" ? (
+                                                <span className="font-mono text-[12px] text-muted">
+                                                    Address selected
+                                                </span>
+                                            ) : null}
+                                        </div>
+                                    </div>
+                                ) : null}
+                            </div>
+                        </form>
+
+                        {/* SOCIALS */}
+                        <div className="mt-12 border-t border-hair pt-6">
+                            <p className="m-0 mb-3 font-mono text-[12px] uppercase tracking-[0.02em] text-muted">
+                                Elsewhere
                             </p>
-                        </footer>
+                            <ul className="m-0 flex list-none flex-wrap items-center gap-x-6 gap-y-2 p-0">
+                                {SOCIAL_LINKS.map((social) => (
+                                    <li key={social.name}>
+                                        <a
+                                            href={social.url}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            className="btn-link font-mono text-[12px] sm:text-[13px]"
+                                        >
+                                            <span className="link-underline">{social.name}</span>
+                                            <span aria-hidden="true" className="ext-arrow">↗</span>
+                                        </a>
+                                    </li>
+                                ))}
+                            </ul>
+                        </div>
                     </div>
                 </div>
+
+                <footer className="mt-12 flex flex-col gap-3 border-t border-rule pt-6 sm:flex-row sm:items-center sm:justify-between">
+                    <p className="m-0 font-mono text-[12px] sm:text-[13px] tracking-[0.02em] text-muted">
+                        © 2026 Sachidananda Mallick
+                    </p>
+                    <a
+                        href="#main"
+                        onClick={handleBackToTop}
+                        className="btn-link w-fit font-mono text-[12px] sm:text-[13px]"
+                    >
+                        <span className="link-underline">Back to top</span>
+                    </a>
+                </footer>
+                <FooterWordmark />
             </div>
         </section>
     );

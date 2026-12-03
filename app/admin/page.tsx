@@ -85,11 +85,11 @@ export default function AdminPage() {
         window.location.href = "/admin/login";
     };
 
-    const btn = "rounded-lg border border-paper/25 px-3 py-1.5 font-mono text-[12px] uppercase text-paper hover:bg-paper/10";
+    const btn = "rounded-[2px] border border-hair px-3 py-1.5 font-mono text-[12px] uppercase text-fg hover:border-rule hover:bg-surface-2";
 
     return (
         <main className="mx-auto max-w-[1280px] px-5 py-8">
-            <header className="mb-8 flex flex-wrap items-center justify-between gap-4">
+            <header className="mb-8 flex flex-wrap items-center justify-between gap-4 border-b border-rule pb-4">
                 <h1 className="m-0 font-display text-4xl uppercase">Site editor</h1>
                 <div className="flex flex-wrap gap-2">
                     <a href="/" target="_blank" rel="noopener noreferrer" className={`${btn} no-underline`}>
@@ -109,12 +109,12 @@ export default function AdminPage() {
                                 <button
                                     type="button"
                                     onClick={() => setActive(c.id)}
-                                    className={`flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-[14px] ${
-                                        c.id === active ? "bg-paper text-ink" : "text-paper hover:bg-paper/10"
+                                    className={`flex w-full items-center justify-between rounded-[2px] px-3 py-2 text-left text-[14px] ${
+                                        c.id === active ? "bg-fg text-bg" : "text-fg hover:bg-surface-2"
                                     }`}
                                 >
                                     {c.label}
-                                    {dirty.has(c.key) ? <span aria-label="unsaved" className="ml-2 h-2 w-2 rounded-full bg-rec" /> : null}
+                                    {dirty.has(c.key) ? <span aria-label="unsaved" className="ml-2 h-2 w-2 bg-accent" /> : null}
                                 </button>
                             </li>
                         ))}
@@ -144,20 +144,20 @@ export default function AdminPage() {
                             type="button"
                             onClick={save}
                             disabled={!dirty.has(def.key)}
-                            className="rounded-lg bg-lime px-4 py-1.5 font-mono text-[12px] uppercase text-[#111111] disabled:opacity-40"
+                            className="rounded-[2px] border border-rule bg-accent px-4 py-1.5 font-mono text-[12px] uppercase text-[#111111] disabled:opacity-40"
                         >
                             Save
                         </button>
                     </div>
                     {msg ? (
-                        <p role="status" className={`mb-4 mt-0 text-[14px] ${msg.bad ? "text-rec" : "text-lime-ink"}`}>
+                        <p role="status" className={`mb-4 mt-0 text-[14px] ${msg.bad ? "font-medium text-fg underline decoration-accent" : "text-muted"}`}>
                             {msg.text}
                         </p>
                     ) : null}
                     {content ? (
                         <CollectionEditor key={def.id} def={def} items={def.get(content)} onChange={change} />
                     ) : (
-                        <div className="skeleton h-64 rounded-xl" />
+                        <div className="h-64 border border-hair bg-surface-2" />
                     )}
                 </section>
             </div>

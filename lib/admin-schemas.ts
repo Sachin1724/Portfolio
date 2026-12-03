@@ -25,6 +25,7 @@ export interface Collection {
 const projectFields: Field[] = [
     { k: "id", label: "ID", t: "text", hint: "Any unique text, for example 5" },
     { k: "title", label: "Title", t: "text" },
+    { k: "type", label: "Type", t: "text", hint: "For example E-commerce site and billing system" },
     { k: "description", label: "Description", t: "area" },
     { k: "link", label: "Video / project link", t: "url", hint: "YouTube or Instagram plays on the page; any other link opens in a new tab" },
     { k: "video_url", label: "Extra video link", t: "url" },
@@ -69,6 +70,8 @@ export const COLLECTIONS: Collection[] = [
             { k: "credit", label: "Credit line", t: "text", hint: "For example VIDEO EDITS FOR" },
             { k: "scope", label: "Scope", t: "area", hint: "Fill this for a big title card; leave empty for the scrolling logo row" },
             { k: "url", label: "Site link", t: "url" },
+            { k: "wordmark", label: "Wordmark style", t: "select", options: ["heavy", "light", "stacked", "serif", "wide", "mono", "tight"], hint: "How the name is set on the client wall" },
+            { k: "logoMono", label: "Wall logo (transparent PNG or SVG)", t: "url", hint: "Optional. Replaces the wordmark and is shown in grey" },
             { k: "logo", label: "Logo URL", t: "url", hint: "Path such as /assets/images/clients/client-1.png or a full address" },
         ],
         blank: () => ({ name: "New client", status: "past" }),

@@ -1,855 +1,720 @@
 "use client";
 
-import { useGSAP } from "@gsap/react";
-import gsap from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { type CSSProperties, useEffect, useRef, useState } from "react";
-import { useContent } from "./ContentProvider";
+import Image from "next/image";
+import {
+    useCallback,
+    useEffect,
+    useRef,
+    useState,
+    type CSSProperties,
+} from "react";
 import { parseEmbed } from "@/lib/embed";
+import {
+    finePointer,
+    prefersReducedMotion,
+    registerSwissMotion,
+    subscribeMotionPreferences,
+} from "@/lib/motion";
 import type { Project } from "@/types";
-import BtnArrow from "./BtnArrow";
-import PixelTransition from "./PixelTransition";
-import { BtnGhost, BtnRec } from "./Btn";
+import { BtnLabel } from "./Btn";
+import { useContent } from "./ContentProvider";
 import SectionRail from "./SectionRail";
-import SectionRule from "./SectionRule";
 import SplitText from "./SplitText";
 import VideoDialog from "./VideoDialog";
 
-gsap.registerPlugin(ScrollTrigger, useGSAP);
+registerSwissMotion();
 
-const BRIEF_MAILTO =
-    "mailto:sachinmallickff.19@gmail.com?subject=Project%20Brief%20-%20Sachin%20Dada";
+type WorkTab = "dev" | "media";
 
-
-const POSTER_TREATMENTS = [
-    {
-        fillClass: "bg-lime text-[#111111]",
-        titleClass: "text-ink",
-        metaClass: "text-ink",
-        arrowClass: "text-ink",
-        hairline: false,
-    },
-    {
-        fillClass: "bg-paper text-ink",
-        titleClass: "text-ink",
-        metaClass: "text-ink/80",
-        arrowClass: "text-ink",
-        hairline: false,
-    },
-    {
-        fillClass: "bg-ink text-paper",
-        titleClass: "text-paper",
-        metaClass: "text-paper/85",
-        arrowClass: "text-paper",
-        hairline: true,
-    },
-] as const;
-
-function hasProjectImage(project: Project): boolean {
-    return Boolean((project.image || project.thumbnail)?.trim());
-}
-
-function getProjectRole(category: string): "EDIT" | "BUILD" {
-    return category === "media" ? "EDIT" : "BUILD";
-}
-
-function getProjectFormat(project: Project): string {
-    if (project.tags && project.tags.length > 0) {
-        return project.tags[0];
-    }
-    if (project.category === "media") {
-        return "MEDIA";
-    }
-    return "WEB APP";
-}
+const PREVIEW_W = 360;
+const PREVIEW_H = 225;
+const LERP_FACTOR = 0.12;
 
 function getPrimaryLink(project: Project): { url: string; label: string } | null {
-    const url =
-        project.live_url ||
-        project.link ||
-        project.video_url ||
-        project.github_url;
-    if (!url) return null;
+    if (project.live_url) return { url: project.live_url, label: "Live" };
+    if (project.github_url) return { url: project.github_url, label: "GitHub" };
+    if (project.link) return { url: project.link, label: "Visit" };
+    if (project.video_url) return { url: project.video_url, label: "Watch" };
+    return null;
+}
 
-    const lower = url.toLowerCase();
-    if (lower.includes("youtu.be") || lower.includes("youtube.com")) {
-        return { url, label: "Watch" };
-    }
-    if (lower.includes("instagram.com")) {
-        return { url, label: "Watch" };
-    }
-    if (lower.includes("github.com")) {
-        return { url, label: "Source" };
-    }
-    return { url, label: "Visit" };
+function getAllDevLinks(project: Project): Array<{ url: string; label: string }> {
+    const links: Array<{ url: string; label: string }> = [];
+    if (project.live_url) links.push({ url: project.live_url, label: "Live" });
+    if (project.github_url) links.push({ url: project.github_url, label: "GitHub" });
+    if (project.link) links.push({ url: project.link, label: "Visit" });
+    return links;
 }
 
 function getDestinationLabel(url: string): string {
     const lower = url.toLowerCase();
-    if (lower.includes("youtu.be") || lower.includes("youtube.com")) {
-        return "YouTube";
-    }
-    if (lower.includes("instagram.com")) {
-        return "Instagram";
-    }
-    if (lower.includes("github.com")) {
-        return "GitHub";
-    }
-    try {
-        return new URL(url).hostname.replace(/^www\./, "");
-    } catch {
-        return "external site";
-    }
+    if (lower.includes("youtu.be") || lower.includes("youtube.com")) return "Open on YouTube";
+    if (lower.includes("instagram.com")) return "Open on Instagram";
+    return "Open link";
 }
 
-function getAllLinks(project: Project): Array<{ url: string; label: string }> {
-    const links: Array<{ url: string; label: string }> = [];
-    if (project.live_url) {
-        links.push({ url: project.live_url, label: "Open live site" });
-    }
-    if (project.link) {
-        const lower = project.link.toLowerCase();
-        const label =
-            lower.includes("youtu")
-                ? "Watch on YouTube"
-                : lower.includes("instagram")
-                  ? "View on Instagram"
-                  : "Open project link";
-        links.push({ url: project.link, label });
-    }
-    if (project.video_url && project.video_url !== project.link) {
-        links.push({ url: project.video_url, label: "Watch video" });
-    }
-    if (project.github_url) {
-        links.push({ url: project.github_url, label: "View source on GitHub" });
-    }
-    return links;
-}
-
-function getHost(url: string): string {
-    try {
-        return new URL(url).hostname.replace(/^www\./, "");
-    } catch {
-        return "";
-    }
-}
-
-/** Source face: only fields that exist on the project object, shown as a JSON-like block. */
-function SourceBlock({ project, large }: { project: Project; large?: boolean }) {
-    const link = getPrimaryLink(project);
-    const host = link ? getHost(link.url) : "";
-    const stack = (project.tech_stack ?? []).slice(0, 3);
-    const rows: Array<[string, string]> = [
-        ["title", project.title],
-        ["format", getProjectFormat(project)],
-        ["role", getProjectRole(project.category)],
-    ];
-    if (stack.length > 0) rows.push(["stack", stack.join(", ")]);
-    if (host) rows.push(["link", host]);
-    return (
-        <div
-            className={`flex h-full w-full flex-col justify-center gap-1 bg-ink p-3 pb-14 text-left font-mono text-paper ${
-                large ? "text-[12px] lg:p-5 lg:pb-5" : "text-[11px] lg:text-[12px]"
-            } leading-[1.35]`}
-        >
-            <span className="text-lime-ink">{"{"}</span>
-            {rows.map(([key, value]) => (
-                <span key={key} className="block pl-3 [overflow-wrap:anywhere] line-clamp-3">
-                    <span className="text-graphite-ink">{`"${key}": `}</span>
-                    {JSON.stringify(value)}
-                </span>
-            ))}
-            <span className="text-lime-ink">{"}"}</span>
-        </div>
-    );
-}
-
-function getFanAngle(
-    index: number,
-    count: number,
-    maxStep: number,
-    maxSpread = 72
-): number {
-    if (count <= 1) return 0;
-    const step = Math.min(maxStep, maxSpread / (count - 1));
-    return (index - (count - 1) / 2) * step;
-}
-
-function getFanZIndex(index: number, count: number): number {
-    const center = (count - 1) / 2;
-    const dist = Math.abs(index - center);
-    return Math.round(count - dist) + 1;
+/** Preview sits right of and below the cursor, flipping left or up when it would leave the viewport. */
+function clampPreviewPosition(clientX: number, clientY: number): { x: number; y: number } {
+    const pad = 16;
+    let x = clientX + 24;
+    if (x + PREVIEW_W + pad > window.innerWidth) x = clientX - 24 - PREVIEW_W;
+    let y = clientY + 16;
+    if (y + PREVIEW_H + pad > window.innerHeight) y = clientY - 16 - PREVIEW_H;
+    return {
+        x: Math.max(pad, x),
+        y: Math.max(pad, y),
+    };
 }
 
 /**
- * Selected work fan gallery and accessible project index ledger with SSR fallback,
- * /api/projects sync, and keyboard-accessible expandable rows.
+ * 01 / WORK: WAI-ARIA tabbed showcase with sliding underline indicator, Web builds ledger
+ * (wipe hover, title shift, index swap, 360x225 lerp+tilt vertical-strip cursor preview),
+ * and Video archive grid.
  */
 export default function Work() {
-    const sectionRef = useRef<HTMLElement>(null);
-    const { projects: content } = useContent();
-    const projects: Project[] = [...content.MEDIA_PROJECTS, ...content.DEV_PROJECTS];
+    const { projects } = useContent();
+    const devProjects = projects.DEV_PROJECTS;
+    const mediaProjects = projects.MEDIA_PROJECTS;
+
+    const [activeTab, setActiveTab] = useState<WorkTab>("dev");
+    const [hasSwitchedTab, setHasSwitchedTab] = useState(false);
     const [expandedKey, setExpandedKey] = useState<string | null>(null);
     const [video, setVideo] = useState<{ url: string; title: string } | null>(null);
+    const [canPreview, setCanPreview] = useState(false);
+    const [hasHoveredTable, setHasHoveredTable] = useState(false);
+    const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
+    const [stripIndex, setStripIndex] = useState(0);
+    const [animateStrip, setAnimateStrip] = useState(false);
+    const [brokenMedia, setBrokenMedia] = useState<Record<string, boolean>>({});
+    const [brokenPreview, setBrokenPreview] = useState<Record<string, boolean>>({});
 
-    // Watch links for YouTube/Instagram open the in-page player; every other link behaves as before.
-    const watch = (e: React.MouseEvent<HTMLAnchorElement>, url: string, title: string) => {
-        if (!parseEmbed(url)) return;
-        e.preventDefault();
-        setVideo({ url, title });
-    };
-    const [brokenImages, setBrokenImages] = useState<Record<string, boolean>>({});
+    const tabListRef = useRef<HTMLDivElement>(null);
+    const tabIndicatorRef = useRef<HTMLSpanElement>(null);
+    const tabRefs = useRef<Record<WorkTab, HTMLButtonElement | null>>({
+        dev: null,
+        media: null,
+    });
 
-    const projectsWithKeys = projects.map((project, index) => ({
-        project,
-        rowKey: `${project.category}-${project.id}-${index}`,
-    }));
-    const fanItems = [...projectsWithKeys]
-        .sort(
-            (a, b) =>
-                Number(hasProjectImage(b.project)) -
-                Number(hasProjectImage(a.project))
-        )
-        .slice(0, 9);
-    const lgCount = fanItems.length;
-    const mdCount = Math.min(lgCount, 7);
-    const fanKey = fanItems.map(({ rowKey }) => rowKey).join("|");
+    const previewRef = useRef<HTMLDivElement>(null);
+    const targetPos = useRef({ x: 0, y: 0 });
+    const currentPos = useRef({ x: 0, y: 0 });
+    const currentAngle = useRef(0);
+    const isHoveringRef = useRef(false);
+    const preloadedRef = useRef(false);
+    const rafIdRef = useRef(0);
 
-    useGSAP(
-        () => {
-            const section = sectionRef.current;
-            if (!section) return;
+    const syncTabIndicator = useCallback(() => {
+        const list = tabListRef.current;
+        const indicator = tabIndicatorRef.current;
+        const activeEl = tabRefs.current[activeTab];
+        if (!list || !indicator || !activeEl || list.clientWidth === 0) return;
 
-            const mm = gsap.matchMedia();
-            mm.add("(prefers-reduced-motion: no-preference)", () => {
-                gsap.from(".work-hairline", {
-                    scaleX: 0,
-                    transformOrigin: "left",
-                    duration: 0.5,
-                    stagger: 0.04,
-                    ease: "power4.out",
-                    scrollTrigger: {
-                        trigger: ".work-ledger",
-                        start: "top 85%",
-                        once: true,
-                    },
-                });
-            });
-        },
-        { scope: sectionRef }
-    );
+        const scaleX = activeEl.offsetWidth / list.clientWidth;
+        indicator.style.transform = `translate3d(${activeEl.offsetLeft}px, 0, 0) scaleX(${scaleX.toFixed(4)})`;
+    }, [activeTab]);
 
-    useGSAP(
-        () => {
-            const section = sectionRef.current;
-            if (!section || lgCount === 0) return;
+    useEffect(() => {
+        syncTabIndicator();
+        const list = tabListRef.current;
+        if (!list || typeof ResizeObserver === "undefined") {
+            window.addEventListener("resize", syncTabIndicator);
+            return () => window.removeEventListener("resize", syncTabIndicator);
+        }
+        const ro = new ResizeObserver(syncTabIndicator);
+        ro.observe(list);
+        window.addEventListener("resize", syncTabIndicator);
+        return () => {
+            ro.disconnect();
+            window.removeEventListener("resize", syncTabIndicator);
+        };
+    }, [syncTabIndicator]);
 
-            const mm = gsap.matchMedia();
-            const fanBreakpoints = [
-                {
-                    query: "(prefers-reduced-motion: no-preference) and (min-width: 640px) and (max-width: 767px)",
-                    count: mdCount,
-                    maxStep: 12,
-                },
-                {
-                    query: "(prefers-reduced-motion: no-preference) and (min-width: 768px) and (max-width: 1023px)",
-                    count: mdCount,
-                    maxStep: 13,
-                },
-                {
-                    query: "(prefers-reduced-motion: no-preference) and (min-width: 1024px) and (max-width: 1279px)",
-                    count: lgCount,
-                    maxStep: 14,
-                },
-                {
-                    query: "(prefers-reduced-motion: no-preference) and (min-width: 1280px)",
-                    count: lgCount,
-                    maxStep: 15,
-                },
-            ];
+    const stopPreviewRaf = useCallback(() => {
+        if (rafIdRef.current) {
+            cancelAnimationFrame(rafIdRef.current);
+            rafIdRef.current = 0;
+        }
+        if (previewRef.current) {
+            previewRef.current.style.willChange = "";
+        }
+    }, []);
 
-            for (const bp of fanBreakpoints) {
-                mm.add(bp.query, () => {
-                    const slots = gsap.utils
-                        .toArray<HTMLElement>(".work-fan-slot", section)
-                        .slice(0, bp.count);
-                    if (slots.length === 0) return;
+    const wakePreviewRaf = useCallback(() => {
+        if (rafIdRef.current || !canPreview) return;
 
-                    gsap.fromTo(
-                        slots,
-                        { rotation: 0, y: 120, opacity: 0 },
-                        {
-                            rotation: (index) =>
-                                getFanAngle(index, bp.count, bp.maxStep),
-                            y: 0,
-                            opacity: 1,
-                            duration: 0.9,
-                            ease: "expo.out",
-                            stagger: { each: 0.06, from: "center" },
-                            scrollTrigger: {
-                                trigger: ".work-fan-stage",
-                                start: "top 70%",
-                                once: true,
-                            },
-                        }
-                    );
+        const tick = () => {
+            rafIdRef.current = 0;
+            const node = previewRef.current;
+            if (!node) return;
 
-                    gsap.fromTo(
-                        ".work-fan-arc",
-                        { rotation: -3 },
-                        {
-                            rotation: 3,
-                            ease: "none",
-                            scrollTrigger: {
-                                trigger: section,
-                                start: "top bottom",
-                                end: "bottom top",
-                                scrub: 0.6,
-                            },
-                        }
-                    );
-                });
+            const cur = currentPos.current;
+            const tgt = targetPos.current;
+            const prevX = cur.x;
+
+            cur.x += (tgt.x - cur.x) * LERP_FACTOR;
+            cur.y += (tgt.y - cur.y) * LERP_FACTOR;
+
+            const vx = cur.x - prevX;
+            const targetAngle = isHoveringRef.current
+                ? Math.max(-6, Math.min(6, vx * 0.45))
+                : 0;
+            currentAngle.current += (targetAngle - currentAngle.current) * 0.18;
+
+            const settled =
+                Math.abs(tgt.x - cur.x) < 0.1 &&
+                Math.abs(tgt.y - cur.y) < 0.1 &&
+                Math.abs(currentAngle.current) < 0.05;
+
+            if (settled) {
+                cur.x = tgt.x;
+                cur.y = tgt.y;
+                currentAngle.current = 0;
+                node.style.transform = `translate3d(${cur.x.toFixed(1)}px, ${cur.y.toFixed(1)}px, 0) rotate(0deg)`;
+                node.style.willChange = "";
+                return;
             }
 
-            mm.add(
-                "(prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) and (min-width: 1024px)",
-                () => {
-                    const stage = section.querySelector<HTMLElement>(
-                        ".work-fan-stage"
-                    );
-                    const tilt = section.querySelector<HTMLElement>(
-                        ".work-fan-tilt"
-                    );
-                    if (!stage || !tilt) return;
+            node.style.willChange = "transform";
+            node.style.transform = `translate3d(${cur.x.toFixed(1)}px, ${cur.y.toFixed(1)}px, 0) rotate(${currentAngle.current.toFixed(2)}deg)`;
+            rafIdRef.current = requestAnimationFrame(tick);
+        };
 
-                    const tiltX = gsap.quickTo(tilt, "rotationX", {
-                        duration: 0.6,
-                        ease: "power3.out",
-                    });
-                    const tiltY = gsap.quickTo(tilt, "rotationY", {
-                        duration: 0.6,
-                        ease: "power3.out",
-                    });
+        rafIdRef.current = requestAnimationFrame(tick);
+    }, [canPreview]);
 
-                    const handlePointerMove = (event: PointerEvent) => {
-                        if (event.pointerType === "touch") return;
-                        const rect = stage.getBoundingClientRect();
-                        if (rect.width === 0 || rect.height === 0) return;
-                        const nx = Math.max(
-                            -1,
-                            Math.min(
-                                1,
-                                ((event.clientX - rect.left) / rect.width) * 2 -
-                                    1
-                            )
-                        );
-                        const ny = Math.max(
-                            -1,
-                            Math.min(
-                                1,
-                                ((event.clientY - rect.top) / rect.height) * 2 -
-                                    1
-                            )
-                        );
-                        tiltX(-ny * 6);
-                        tiltY(nx * 8);
-                    };
+    useEffect(() => {
+        const sync = () => {
+            const allowed = finePointer() && !prefersReducedMotion();
+            setCanPreview(allowed);
+            if (!allowed) {
+                isHoveringRef.current = false;
+                setHoveredIndex(null);
+                stopPreviewRaf();
+            }
+        };
 
-                    const handlePointerLeave = () => {
-                        tiltX(0);
-                        tiltY(0);
-                    };
+        sync();
+        const unsubscribe = subscribeMotionPreferences(sync);
+        return () => {
+            unsubscribe();
+            stopPreviewRaf();
+        };
+    }, [stopPreviewRaf]);
 
-                    stage.addEventListener("pointermove", handlePointerMove, {
-                        passive: true,
-                    });
-                    stage.addEventListener("pointerleave", handlePointerLeave);
+    const preloadPreviewImages = useCallback(() => {
+        if (preloadedRef.current) return;
+        preloadedRef.current = true;
+        setHasHoveredTable(true);
+        for (const project of devProjects) {
+            const src = project.image?.trim();
+            if (src && typeof window !== "undefined") {
+                const img = new window.Image();
+                img.src = src;
+            }
+        }
+    }, [devProjects]);
 
-                    return () => {
-                        stage.removeEventListener(
-                            "pointermove",
-                            handlePointerMove
-                        );
-                        stage.removeEventListener(
-                            "pointerleave",
-                            handlePointerLeave
-                        );
-                        gsap.set(tilt, { clearProps: "transform" });
-                    };
-                }
-            );
-        },
-        { scope: sectionRef, dependencies: [fanKey], revertOnUpdate: true }
-    );
+    const tabs: Array<{ id: WorkTab; label: string }> = [
+        { id: "dev", label: "Web builds" },
+        { id: "media", label: "Video archive" },
+    ];
 
-    const mediaCount = projects.filter((p) => p.category === "media").length;
-    const devCount = projects.length - mediaCount;
-    const ledeText = `${mediaCount} ${mediaCount === 1 ? "edit" : "edits"} and ${devCount} web ${devCount === 1 ? "build" : "builds"}, newest first.`;
-    const statusText = `${projects.length} entries`;
-
-    const toggleRow = (rowKey: string) => {
-        setExpandedKey((prev) => (prev === rowKey ? null : rowKey));
+    const selectTab = (id: WorkTab) => {
+        if (id !== activeTab) {
+            setHasSwitchedTab(true);
+        }
+        setActiveTab(id);
+        isHoveringRef.current = false;
+        setHoveredIndex(null);
     };
 
-    const markImageBroken = (rowKey: string) => {
-        setBrokenImages((prev) => ({ ...prev, [rowKey]: true }));
-    };
-
-    const jumpToLedgerRow = (rowKey: string) => {
-        setExpandedKey(rowKey);
-        const rowEl = document.getElementById(`work-row-${rowKey}`);
-        if (!rowEl) return;
-        const reduced = window.matchMedia(
-            "(prefers-reduced-motion: reduce)"
-        ).matches;
-        rowEl.scrollIntoView({
-            behavior: reduced ? "auto" : "smooth",
-            block: "center",
-        });
-    };
-
-    const renderTileContent = (
-        project: Project,
-        rowKey: string,
-        index: number
+    const handleTabKeyDown = (
+        e: React.KeyboardEvent<HTMLButtonElement>,
+        currentIndex: number
     ) => {
-        const formatLabel = getProjectFormat(project);
-        const imageSrc = project.image || project.thumbnail;
-        const imageBroken = Boolean(brokenImages[rowKey]) || !imageSrc;
-
-        if (!imageBroken) {
-            return (
-                <>
-                    <img
-                        src={imageSrc}
-                        alt=""
-                        loading="lazy"
-                        onError={() => markImageBroken(rowKey)}
-                        className="absolute inset-0 h-full w-full object-cover object-center"
-                    />
-                    <div
-                        aria-hidden="true"
-                        className="absolute inset-x-0 top-0 bg-gradient-to-b from-ink via-ink/85 to-transparent pt-3.5 px-3.5 pb-8 lg:pt-4 lg:px-4 lg:pb-10 text-left"
-                    >
-                        <span className="block font-display text-[22px] sm:text-[17px] md:text-[19px] lg:text-[21px] xl:text-[24px] leading-[1.0] tracking-[0.005em] uppercase text-paper line-clamp-3 [overflow-wrap:anywhere]">
-                            {project.title}
-                        </span>
-                    </div>
-                    <div
-                        aria-hidden="true"
-                        className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-ink via-ink/80 to-transparent pt-8 pb-3.5 px-3.5 lg:pt-10 lg:pb-4 lg:px-4 text-left"
-                    >
-                        <span className="block font-body text-[13px] leading-tight text-paper/85">
-                            {formatLabel}
-                        </span>
-                    </div>
-                </>
-            );
+        let nextIndex: number | null = null;
+        if (e.key === "ArrowRight" || e.key === "ArrowDown") {
+            nextIndex = (currentIndex + 1) % tabs.length;
+        } else if (e.key === "ArrowLeft" || e.key === "ArrowUp") {
+            nextIndex = (currentIndex - 1 + tabs.length) % tabs.length;
+        } else if (e.key === "Home") {
+            nextIndex = 0;
+        } else if (e.key === "End") {
+            nextIndex = tabs.length - 1;
         }
 
-        const treatment = POSTER_TREATMENTS[index % POSTER_TREATMENTS.length];
-
-        return (
-            <div
-                aria-hidden="true"
-                className={`relative flex h-full w-full flex-col justify-between p-4 lg:p-5 text-left ${treatment.fillClass}`}
-            >
-                {treatment.hairline ? (
-                    <span className="pointer-events-none absolute inset-[10px] rounded-[10px] border border-lime" />
-                ) : null}
-                <span
-                    className={`relative z-10 font-display text-[31px] sm:text-[21px] md:text-[24px] lg:text-[27px] xl:text-[31px] leading-[0.95] tracking-[0.005em] uppercase line-clamp-4 [overflow-wrap:anywhere] ${treatment.titleClass}`}
-                >
-                    {project.title}
-                </span>
-                <div className="relative z-10 flex items-center justify-between gap-2 pt-2">
-                    <span
-                        className={`font-body text-[13px] font-medium leading-tight ${treatment.metaClass}`}
-                    >
-                        {formatLabel}
-                    </span>
-                    <BtnArrow className={`w-3 h-3 ${treatment.arrowClass}`} />
-                </div>
-            </div>
-        );
+        if (nextIndex === null) return;
+        e.preventDefault();
+        const nextTab = tabs[nextIndex].id;
+        selectTab(nextTab);
+        tabRefs.current[nextTab]?.focus();
     };
 
-    const renderEditBayTile = (
-        project: Project,
-        rowKey: string,
+    const handleRowMouseEnter = (
         index: number,
-        mobile: boolean
+        e: React.MouseEvent<HTMLLIElement>
     ) => {
-        const primaryLink = getPrimaryLink(project);
-        const destination = primaryLink
-            ? getDestinationLabel(primaryLink.url)
-            : null;
-        const actionClass =
-            "absolute bottom-2 right-2 z-10 inline-flex min-h-[44px] items-center gap-1.5 border border-paper/50 bg-ink px-3 font-mono text-[12px] uppercase text-paper focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime";
-        const action = primaryLink ? (
-            <a
-                href={primaryLink.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                onClick={(e) => watch(e, primaryLink.url, project.title)}
-                aria-label={`${project.title}, ${primaryLink.label} on ${destination} (opens in new tab)`}
-                className={actionClass}
-            >
-                <span>{primaryLink.label}</span>
-                <BtnArrow className="h-3 w-3" />
-            </a>
-        ) : (
-            <button
-                type="button"
-                onClick={() => jumpToLedgerRow(rowKey)}
-                aria-label={`${project.title}, view project details in list`}
-                className={actionClass}
-            >
-                <span>Details</span>
-                <BtnArrow className="h-3 w-3" />
-            </button>
-        );
-        return (
-            <PixelTransition
-                trigger={mobile ? "click" : "hover"}
-                gridSize={mobile ? 8 : 12}
-                pixelColor="#111111"
-                animationStepDuration={0.35}
-                aspectRatio="4/5"
-                className="!h-full !w-full !max-w-none rounded-[16px] border border-paper/15 bg-ink"
-                firstContent={
-                    <div className="relative h-full w-full">
-                        {renderTileContent(project, rowKey, index)}
-                        {action}
-                    </div>
-                }
-                secondContent={
-                    <div className="relative h-full w-full">
-                        <SourceBlock project={project} />
-                        {action}
-                    </div>
-                }
-            />
-        );
+        if (!canPreview) return;
+        preloadPreviewImages();
+
+        const next = clampPreviewPosition(e.clientX, e.clientY);
+        targetPos.current = next;
+
+        const wasOpen = isHoveringRef.current;
+        if (!wasOpen) {
+            currentPos.current = { ...next };
+            currentAngle.current = 0;
+            if (previewRef.current) {
+                previewRef.current.style.transform = `translate3d(${next.x.toFixed(1)}px, ${next.y.toFixed(1)}px, 0) rotate(0deg)`;
+            }
+        }
+
+        isHoveringRef.current = true;
+        setAnimateStrip(wasOpen);
+        setStripIndex(index);
+        setHoveredIndex(index);
+        wakePreviewRaf();
     };
 
-    const hasFanTiles = fanItems.length > 0;
-    const actionButtons = (
-        <>
-            <BtnRec href={BRIEF_MAILTO} className="w-full sm:w-auto">
-                Send a project brief
-            </BtnRec>
-            <BtnGhost href="#work-list" className="w-full sm:w-auto">
-                Full project list
-            </BtnGhost>
-        </>
-    );
+    const handleRowMouseMove = (e: React.MouseEvent<HTMLLIElement>) => {
+        if (!canPreview) return;
+        targetPos.current = clampPreviewPosition(e.clientX, e.clientY);
+        wakePreviewRaf();
+    };
+
+    const handleListMouseLeave = () => {
+        isHoveringRef.current = false;
+        setHoveredIndex(null);
+    };
 
     return (
         <section
-            ref={sectionRef}
             id="work"
-            data-ground="ink"
             aria-labelledby="work-heading"
-            className="relative bg-[var(--bg)] text-[var(--fg)] overflow-x-clip"
+            className="bg-bg text-fg"
         >
-            <div className="relative z-10 swiss-container py-16 sm:py-24 lg:py-36">
-                <div className="swiss-grid items-start">
-                    <SectionRail index="03" label="Work" inverted />
+            <div className="swiss-container py-16 sm:py-24 lg:py-32">
+                <SectionRail index="01" label="Work">
+                    <div id="work-heading">
+                        <SplitText
+                            tag="h2"
+                            text="Selected *work*"
+                            textAlign="left"
+                            splitType="lines"
+                            mask
+                            from={{ yPercent: 105 }}
+                            to={{ yPercent: 0 }}
+                            duration={0.6}
+                            delay={60}
+                            timelineDelay={0.35}
+                            ease="swissOut"
+                            threshold={0.2}
+                            rootMargin="-40px"
+                            className="font-display text-h2 tracking-[-0.02em] leading-[0.92] text-fg block w-full"
+                        />
+                    </div>
+                    <p className="lede">
+                        Client websites, online stores and web apps, plus an archive of video edits.
+                    </p>
+                </SectionRail>
 
-                    <div className="swiss-content min-w-0">
-                        <div id="work-heading" tabIndex={-1}>
-                            <SplitText
-                                tag="h2"
-                                text="SELECTED WORK"
-                                textAlign="left"
-                                splitType="chars"
-                                effect="rise"
-                                mask
-                                duration={0.9}
-                                delay={22}
-                                threshold={0.2}
-                                rootMargin="-40px"
-                                className="display-mask font-display text-d1 uppercase text-paper tracking-[0.01em] block pb-[0.14em]"
-                            />
-                        </div>
-
-                        <p className="lede">{ledeText}</p>
-                        <p className="sr-only" aria-live="polite">
-                            {statusText}
-                        </p>
+                <div className="mt-10 sm:mt-12">
+                    <div
+                        ref={tabListRef}
+                        role="tablist"
+                        aria-label="Work categories"
+                        className="relative flex items-center gap-6 border-b border-hair"
+                    >
+                        {tabs.map((tab, index) => {
+                            const isActive = activeTab === tab.id;
+                            return (
+                                <button
+                                    key={tab.id}
+                                    ref={(el) => {
+                                        tabRefs.current[tab.id] = el;
+                                    }}
+                                    type="button"
+                                    role="tab"
+                                    id={`work-tab-${tab.id}`}
+                                    aria-selected={isActive}
+                                    aria-controls={`work-panel-${tab.id}`}
+                                    tabIndex={isActive ? 0 : -1}
+                                    onClick={() => selectTab(tab.id)}
+                                    onKeyDown={(e) => handleTabKeyDown(e, index)}
+                                    className={`inline-flex min-h-[44px] items-center gap-2 border-0 bg-transparent px-0 py-2 font-sans text-[15px] font-medium transition-colors duration-150 ${
+                                        isActive
+                                            ? "text-fg"
+                                            : "text-muted hover:text-fg"
+                                    }`}
+                                >
+                                    {isActive ? (
+                                        <span
+                                            aria-hidden="true"
+                                            className="inline-block h-2 w-2 shrink-0 bg-accent"
+                                        />
+                                    ) : null}
+                                    <span>{tab.label}</span>
+                                </button>
+                            );
+                        })}
+                        <span
+                            ref={tabIndicatorRef}
+                            aria-hidden="true"
+                            className="pointer-events-none absolute bottom-0 left-0 h-[2px] w-full origin-left bg-accent"
+                            style={{
+                                transform: "translate3d(0, 0, 0) scaleX(0)",
+                                transition: "transform 240ms var(--ease-out)",
+                            }}
+                        />
                     </div>
 
-                    {hasFanTiles ? (
-                        <div className="col-span-full min-w-0 mt-8 sm:mt-12 lg:mt-14">
-                            <div className="work-fan-stage relative sm:h-[340px] md:h-[380px] lg:h-[450px] xl:h-[530px] sm:overflow-hidden">
-                                <div className="sm:hidden -mx-4 px-4 flex gap-4 overflow-x-auto snap-x snap-mandatory scroll-px-4 no-scrollbar pb-2">
-                                    {fanItems.map(({ project, rowKey }, index) => {
-                                        return (
-                                            <div
-                                                key={`mob-${rowKey}`}
-                                                className="relative shrink-0 w-[72vw] max-w-[300px] aspect-[4/5] snap-center"
-                                            >
-                                                {renderEditBayTile(
-                                                    project,
-                                                    rowKey,
-                                                    index,
-                                                    true
-                                                )}
-                                            </div>
-                                        );
-                                    })}
+                    {/* WEB BUILDS PANEL */}
+                    <div
+                        role="tabpanel"
+                        id="work-panel-dev"
+                        aria-labelledby="work-tab-dev"
+                        hidden={activeTab !== "dev"}
+                        className={`mt-8 ${hasSwitchedTab ? "tab-panel-fade" : ""}`.trim()}
+                    >
+                        {devProjects.length === 0 ? (
+                            <p className="border-y border-hair py-8 font-sans text-[15px] text-muted">
+                                No web builds listed yet.
+                            </p>
+                        ) : (
+                            <div>
+                                <div
+                                    aria-hidden="true"
+                                    className="hidden md:grid md:grid-cols-[4rem_minmax(0,1.2fr)_minmax(0,1.2fr)_minmax(0,1fr)_5.5rem] items-center gap-x-4 border-b border-rule pb-3 font-mono text-[12px] uppercase tracking-[0.02em] text-muted"
+                                >
+                                    <span>No</span>
+                                    <span>Project</span>
+                                    <span>Type</span>
+                                    <span>Stack</span>
+                                    <span className="text-right">Link</span>
                                 </div>
 
-                                <div className="work-fan-tilt hidden sm:block absolute inset-0">
-                                    <div className="work-fan-arc absolute inset-0">
-                                        {fanItems.map(({ project, rowKey }, index) => {
-                                            const angleSm =
-                                                index < mdCount
-                                                    ? getFanAngle(index, mdCount, 12)
-                                                    : 0;
-                                            const angleMd =
-                                                index < mdCount
-                                                    ? getFanAngle(index, mdCount, 13)
-                                                    : 0;
-                                            const angleLg = getFanAngle(
-                                                index,
-                                                lgCount,
-                                                14
-                                            );
-                                            const angleXl = getFanAngle(
-                                                index,
-                                                lgCount,
-                                                15
-                                            );
-                                            const zLg = getFanZIndex(index, lgCount);
-                                            const zMd =
-                                                index < mdCount
-                                                    ? getFanZIndex(index, mdCount)
-                                                    : 1;
-                                            const fanDist = Math.abs(
-                                                index - (lgCount - 1) / 2
-                                            );
-                                            const visibilityClass =
-                                                index >= 7 ? "hidden lg:block" : "block";
-                                            const slotStyle = {
-                                                "--fan-angle-sm": `${angleSm}deg`,
-                                                "--fan-angle-md": `${angleMd}deg`,
-                                                "--fan-angle-lg": `${angleLg}deg`,
-                                                "--fan-angle-xl": `${angleXl}deg`,
-                                                "--fan-z-md": zMd,
-                                                "--fan-z-lg": zLg,
-                                                "--fan-dist": fanDist,
-                                            } as CSSProperties;
-                                            return (
-                                                <div
-                                                    key={`fan-${rowKey}`}
-                                                    style={slotStyle}
-                                                    className={`work-fan-slot ${visibilityClass} absolute left-1/2 bottom-[124px] md:bottom-[140px] lg:bottom-[184px] xl:bottom-[220px] w-[148px] md:w-[168px] lg:w-[188px] xl:w-[220px] -ml-[74px] md:-ml-[84px] lg:-ml-[94px] xl:-ml-[110px] aspect-[4/5]`}
-                                                >
-                                                    <div className="work-fan-tile relative block h-full w-full">
-                                                        {renderEditBayTile(
-                                                            project,
-                                                            rowKey,
-                                                            index,
-                                                            false
+                                <ul
+                                    onMouseEnter={preloadPreviewImages}
+                                    onMouseLeave={handleListMouseLeave}
+                                    className="m-0 list-none divide-y divide-hair border-b border-hair p-0"
+                                >
+                                    {devProjects.map((project, index) => {
+                                        const rowKey = `${project.id}-${index}`;
+                                        const panelId = `work-panel-row-${rowKey}`;
+                                        const isExpanded = expandedKey === rowKey;
+                                        const numberLabel = String(index + 1).padStart(2, "0");
+                                        const typeLabel =
+                                            project.type ||
+                                            project.tags?.[0] ||
+                                            "Web build";
+                                        const stackList = project.tech_stack ?? [];
+                                        const stackSummary =
+                                            stackList.length > 0
+                                                ? stackList.slice(0, 3).join(", ")
+                                                : "-";
+                                        const primaryLink = getPrimaryLink(project);
+                                        const allLinks = getAllDevLinks(project);
+                                        const linkStaggerIndex = stackList.length > 0 ? 2 : 1;
+
+                                        return (
+                                            <li
+                                                key={rowKey}
+                                                onMouseEnter={(e) =>
+                                                    handleRowMouseEnter(index, e)
+                                                }
+                                                onMouseMove={handleRowMouseMove}
+                                                className="min-w-0"
+                                            >
+                                                <div className="work-row grid grid-cols-[minmax(0,1fr)_auto] md:grid-cols-[minmax(0,1fr)_5.5rem] items-stretch gap-x-4">
+                                                    <button
+                                                        type="button"
+                                                        aria-expanded={isExpanded}
+                                                        aria-controls={panelId}
+                                                        onClick={() =>
+                                                            setExpandedKey((prev) =>
+                                                                prev === rowKey ? null : rowKey
+                                                            )
+                                                        }
+                                                        className="grid w-full min-h-[56px] grid-cols-[3rem_minmax(0,1fr)] md:grid-cols-[4rem_minmax(0,1.2fr)_minmax(0,1.2fr)_minmax(0,1fr)] items-baseline gap-x-4 gap-y-1 border-0 bg-transparent p-0 py-4 text-left text-fg"
+                                                    >
+                                                        <span className="work-row-index inline-grid items-center font-mono text-[12px] sm:text-[13px] tracking-[0.02em] text-muted tabular-nums">
+                                                            <span
+                                                                aria-hidden="true"
+                                                                className={`work-row-square col-start-1 row-start-1 inline-block h-2 w-2 shrink-0 bg-accent ${
+                                                                    isExpanded
+                                                                        ? "opacity-100 scale-100"
+                                                                        : "opacity-0 scale-75"
+                                                                }`}
+                                                            />
+                                                            <span
+                                                                data-expanded={
+                                                                    isExpanded ? "true" : "false"
+                                                                }
+                                                                className={`work-row-num col-start-1 row-start-1 ${
+                                                                    isExpanded
+                                                                        ? "pl-4 text-fg font-medium"
+                                                                        : ""
+                                                                }`}
+                                                            >
+                                                                {numberLabel}
+                                                            </span>
+                                                        </span>
+
+                                                        <span className="work-row-title font-sans text-[16px] sm:text-[18px] font-medium leading-[1.3] text-fg min-w-0 [overflow-wrap:anywhere]">
+                                                            {project.title}
+                                                        </span>
+
+                                                        <span className="col-start-2 md:col-start-auto font-sans text-[14px] sm:text-[15px] leading-[1.4] text-muted min-w-0 [overflow-wrap:anywhere]">
+                                                            {typeLabel}
+                                                        </span>
+
+                                                        <span className="hidden md:block font-mono text-[12px] tracking-[0.02em] text-muted min-w-0 [overflow-wrap:anywhere]">
+                                                            {stackSummary}
+                                                        </span>
+                                                    </button>
+
+                                                    <div className="flex min-h-[56px] items-center justify-end">
+                                                        {primaryLink ? (
+                                                            <a
+                                                                href={primaryLink.url}
+                                                                target="_blank"
+                                                                rel="noopener noreferrer"
+                                                                aria-label={`${project.title} (${primaryLink.label}, opens in new tab)`}
+                                                                className="btn-link min-h-[44px] px-1 font-mono text-[12px] sm:text-[13px] whitespace-nowrap"
+                                                            >
+                                                                <span className="link-underline">
+                                                                    {primaryLink.label}
+                                                                </span>
+                                                                <span
+                                                                    aria-hidden="true"
+                                                                    className="ext-arrow"
+                                                                >
+                                                                    ↗
+                                                                </span>
+                                                            </a>
+                                                        ) : (
+                                                            <span
+                                                                aria-hidden="true"
+                                                                className="px-1 font-mono text-[12px] text-muted"
+                                                            >
+                                                                -
+                                                            </span>
                                                         )}
                                                     </div>
                                                 </div>
-                                            );
-                                        })}
-                                    </div>
-                                </div>
-                            </div>
 
-                            <div className="mt-8 sm:mt-4 lg:mt-2 xl:-mt-8 relative z-20 flex flex-col sm:flex-row items-stretch sm:items-center sm:justify-center gap-3">
-                                {actionButtons}
-                            </div>
-                        </div>
-                    ) : (
-                        <div className="swiss-content min-w-0 mt-6 flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
-                            {actionButtons}
-                        </div>
-                    )}
-
-                    <div
-                        id="work-list"
-                        className="work-ledger swiss-content mt-12 sm:mt-16"
-                    >
-                        {projects.length === 0 ? (
-                            <div className="border-t border-b border-graphite-ink py-8 font-body text-body text-[var(--muted)] [overflow-wrap:anywhere]">
-                                No projects listed yet. Check back soon.
-                            </div>
-                        ) : (
-                            <ul className="m-0 p-0 list-none border-t border-graphite-ink">
-                                {projectsWithKeys.map(({ project, rowKey }, index) => {
-                                    const panelId = `work-panel-${rowKey}`;
-                                    const isExpanded = expandedKey === rowKey;
-                                    const numberLabel = String(index + 1).padStart(2, "0");
-                                    const formatLabel = getProjectFormat(project);
-                                    const roleLabel = getProjectRole(project.category);
-                                    const primaryLink = getPrimaryLink(project);
-                                    const allLinks = getAllLinks(project);
-                                    const imageSrc = project.image || project.thumbnail;
-                                    const imageBroken =
-                                        Boolean(brokenImages[rowKey]) || !imageSrc;
-                                    const chips = [
-                                        ...(project.tags ?? []),
-                                        ...(project.tech_stack ?? []),
-                                    ];
-
-                                    return (
-                                        <li
-                                            key={rowKey}
-                                            id={`work-row-${rowKey}`}
-                                            className="relative"
-                                        >
-                                            <div className="grid grid-cols-[minmax(0,1fr)_auto] sm:grid-cols-[minmax(0,1fr)_5rem] items-stretch gap-2 sm:gap-4">
-                                                <button
-                                                    type="button"
-                                                    aria-expanded={isExpanded}
-                                                    aria-controls={panelId}
-                                                    onClick={() => toggleRow(rowKey)}
-                                                    className="ledger-row-btn w-full min-h-[52px] py-3.5 text-left grid grid-cols-[2.25rem_minmax(0,1fr)_auto] sm:grid-cols-[3rem_minmax(0,1fr)_7.5rem_4.5rem_1.5rem] items-baseline gap-x-3 sm:gap-x-4 gap-y-1 cursor-pointer bg-transparent border-0 p-0 text-paper"
-                                                >
-                                                    <span className="font-mono text-meta uppercase text-paper tabular-nums">
-                                                        {numberLabel}
-                                                    </span>
-
-                                                    <span className="ledger-row-title font-display text-[1.1875rem] sm:text-[1.3125rem] uppercase leading-[1.0] tracking-[0.005em] text-paper min-w-0 [overflow-wrap:anywhere]">
-                                                        {project.title}
-                                                    </span>
-
-                                                    <span
-                                                        aria-hidden="true"
-                                                        className="sm:order-last font-mono text-meta uppercase text-paper"
-                                                    >
-                                                        {isExpanded ? "-" : "+"}
-                                                    </span>
-
-                                                    <span className="col-start-2 sm:col-start-auto flex items-center gap-3 sm:contents font-mono text-meta uppercase text-paper">
-                                                        <span>{formatLabel}</span>
-                                                        <span className="sm:hidden text-paper">
-                                                            /
-                                                        </span>
-                                                        <span>{roleLabel}</span>
-                                                    </span>
-                                                </button>
-
-                                                <div className="flex items-center min-h-[52px]">
-                                                    {primaryLink ? (
-                                                        <a
-                                                            href={primaryLink.url}
-                                                            target="_blank"
-                                                            rel="noopener noreferrer"
-                                                            onClick={(e) => watch(e, primaryLink.url, project.title)}
-                                                            aria-label={`${project.title} (${primaryLink.label}, opens in new tab)`}
-                                                            className="btn-link btn-sm shrink-0"
-                                                        >
-                                                            <span>{primaryLink.label}</span>
-                                                            <BtnArrow />
-                                                        </a>
-                                                    ) : (
-                                                        <span className="font-body text-[14px] text-[var(--muted)] px-1">
-                                                            -
-                                                        </span>
-                                                    )}
-                                                </div>
-                                            </div>
-
-                                            <div
-                                                id={panelId}
-                                                className="accordion-panel"
-                                                data-open={isExpanded}
-                                            >
                                                 <div
-                                                    className={`accordion-inner ${
-                                                        isExpanded ? "visible" : "invisible"
-                                                    }`}
-                                                    aria-hidden={!isExpanded}
+                                                    id={panelId}
+                                                    className="accordion-panel"
+                                                    data-open={isExpanded}
                                                 >
-                                                    <div className="pb-6 pt-2 grid grid-cols-1 md:grid-cols-12 gap-6 items-start">
-                                                        <div className="md:col-span-5">
-                                                            {isExpanded ? (
-                                                            <PixelTransition
-                                                                trigger="hover"
-                                                                gridSize={12}
-                                                                pixelColor="#111111"
-                                                                animationStepDuration={0.35}
-                                                                aspectRatio="16/9"
-                                                                className="!w-full !max-w-none !rounded-none border border-graphite-ink bg-ink"
-                                                                firstContent={
-                                                                    imageBroken ? (
-                                                                        <div className="flex h-full w-full items-center justify-center bg-ink p-4 text-center text-paper">
-                                                                            <span className="font-display text-[1.125rem] leading-[1.0] tracking-[0.005em] uppercase text-paper [overflow-wrap:anywhere]">
-                                                                                {project.title}
-                                                                            </span>
-                                                                        </div>
-                                                                    ) : (
-                                                                        <img
-                                                                            src={imageSrc}
+                                                    <div
+                                                        className={`accordion-inner ${
+                                                            isExpanded ? "visible" : "invisible"
+                                                        }`}
+                                                        aria-hidden={!isExpanded}
+                                                    >
+                                                        <div className="grid grid-cols-1 gap-6 pb-6 pt-2 md:grid-cols-12 md:pl-[calc(4rem+16px)]">
+                                                            <div className="min-w-0 md:col-span-8 flex flex-col gap-4">
+                                                                <p
+                                                                    style={
+                                                                        {
+                                                                            "--stagger-i": 0,
+                                                                        } as CSSProperties
+                                                                    }
+                                                                    className="accordion-stagger m-0 max-w-[60ch] font-sans text-[15px] sm:text-[16px] leading-[1.55] text-fg [overflow-wrap:anywhere]"
+                                                                >
+                                                                    {project.description}
+                                                                </p>
+
+                                                                {stackList.length > 0 ? (
+                                                                    <ul
+                                                                        style={
+                                                                            {
+                                                                                "--stagger-i": 1,
+                                                                            } as CSSProperties
+                                                                        }
+                                                                        className="accordion-stagger m-0 flex list-none flex-wrap gap-2 p-0"
+                                                                    >
+                                                                        {stackList.map((tech) => (
+                                                                            <li
+                                                                                key={tech}
+                                                                                className="rounded-[8px] border border-hair bg-surface px-2.5 py-1 font-mono text-[12px] tracking-[0.02em] text-fg"
+                                                                            >
+                                                                                {tech}
+                                                                            </li>
+                                                                        ))}
+                                                                    </ul>
+                                                                ) : null}
+
+                                                                {allLinks.length > 0 ? (
+                                                                    <div
+                                                                        style={
+                                                                            {
+                                                                                "--stagger-i":
+                                                                                    linkStaggerIndex,
+                                                                            } as CSSProperties
+                                                                        }
+                                                                        className="accordion-stagger flex flex-wrap gap-5 pt-1"
+                                                                    >
+                                                                        {allLinks.map((item) => (
+                                                                            <a
+                                                                                key={item.url}
+                                                                                href={item.url}
+                                                                                target="_blank"
+                                                                                rel="noopener noreferrer"
+                                                                                tabIndex={
+                                                                                    isExpanded
+                                                                                        ? 0
+                                                                                        : -1
+                                                                                }
+                                                                                className="btn-link font-mono text-[13px]"
+                                                                            >
+                                                                                <span className="link-underline">
+                                                                                    {item.label}
+                                                                                </span>
+                                                                                <span
+                                                                                    aria-hidden="true"
+                                                                                    className="ext-arrow"
+                                                                                >
+                                                                                    ↗
+                                                                                </span>
+                                                                            </a>
+                                                                        ))}
+                                                                    </div>
+                                                                ) : null}
+                                                            </div>
+
+                                                            {project.image ? (
+                                                                <div className="md:col-span-4 md:hidden">
+                                                                    <div className="max-w-[320px] border border-rule bg-surface-2">
+                                                                        <Image
+                                                                            src={project.image}
                                                                             alt={project.title}
-                                                                            loading="lazy"
-                                                                            onError={() =>
-                                                                                markImageBroken(rowKey)
+                                                                            width={320}
+                                                                            height={200}
+                                                                            unoptimized={
+                                                                                !project.image.startsWith(
+                                                                                    "/"
+                                                                                )
                                                                             }
-                                                                            className="h-full w-full object-cover"
+                                                                            className="block aspect-[16/10] h-auto w-full object-cover"
                                                                         />
-                                                                    )
-                                                                }
-                                                                secondContent={
-                                                                    <SourceBlock project={project} large />
-                                                                }
-                                                            />
-                                                            ) : null}
-                                                        </div>
-
-                                                        <div className="md:col-span-7 flex flex-col gap-4 min-w-0">
-                                                            <p className="font-body text-body text-paper max-w-[62ch] [overflow-wrap:anywhere]">
-                                                                {project.description}
-                                                            </p>
-
-                                                            {chips.length > 0 ? (
-                                                                <ul className="flex flex-wrap gap-2 m-0 p-0 list-none">
-                                                                    {chips.map((chip) => (
-                                                                        <li
-                                                                            key={chip}
-                                                                            className="border border-graphite-ink px-2.5 py-1 font-mono text-meta uppercase text-paper"
-                                                                        >
-                                                                            {chip}
-                                                                        </li>
-                                                                    ))}
-                                                                </ul>
-                                                            ) : null}
-
-                                                            {allLinks.length > 0 ? (
-                                                                <div className="flex flex-wrap gap-x-6 gap-y-2 pt-1">
-                                                                    {allLinks.map((item) => (
-                                                                        <a
-                                                                            key={item.url}
-                                                                            href={item.url}
-                                                                            target="_blank"
-                                                                            rel="noopener noreferrer"
-                                                                            tabIndex={
-                                                                                isExpanded ? 0 : -1
-                                                                            }
-                                                                            className="btn-link"
-                                                                        >
-                                                                            <span>{item.label}</span>
-                                                                            <BtnArrow />
-                                                                        </a>
-                                                                    ))}
+                                                                    </div>
                                                                 </div>
                                                             ) : null}
                                                         </div>
                                                     </div>
                                                 </div>
+                                            </li>
+                                        );
+                                    })}
+                                </ul>
+                            </div>
+                        )}
+                    </div>
+
+                    {/* VIDEO ARCHIVE PANEL */}
+                    <div
+                        role="tabpanel"
+                        id="work-panel-media"
+                        aria-labelledby="work-tab-media"
+                        hidden={activeTab !== "media"}
+                        className={`mt-8 ${hasSwitchedTab ? "tab-panel-fade" : ""}`.trim()}
+                    >
+                        {mediaProjects.length === 0 ? (
+                            <p className="border-y border-hair py-8 font-sans text-[15px] text-muted">
+                                No videos listed yet.
+                            </p>
+                        ) : (
+                            <ul className="m-0 grid list-none grid-cols-1 gap-6 p-0 sm:grid-cols-2">
+                                {mediaProjects.map((project, index) => {
+                                    const cardKey = `${project.id}-${index}`;
+                                    const imgSrc = project.image || project.thumbnail;
+                                    const showFallback = !imgSrc || Boolean(brokenMedia[cardKey]);
+                                    const mediaUrl = project.link || project.video_url || "";
+                                    const embed = mediaUrl ? parseEmbed(mediaUrl) : null;
+
+                                    return (
+                                        <li
+                                            key={cardKey}
+                                            className="media-card flex min-w-0 flex-col border border-rule bg-surface"
+                                        >
+                                            <div className="aspect-[16/9] w-full overflow-hidden border-b border-hair bg-surface-2">
+                                                {showFallback ? (
+                                                    <div className="flex h-full w-full items-center justify-center p-6 text-center">
+                                                        <span className="font-display text-[1.25rem] uppercase tracking-[-0.02em] text-fg">
+                                                            {project.title}
+                                                        </span>
+                                                    </div>
+                                                ) : (
+                                                    <Image
+                                                        src={imgSrc}
+                                                        alt={project.title}
+                                                        width={800}
+                                                        height={450}
+                                                        unoptimized={!imgSrc.startsWith("/")}
+                                                        onError={() =>
+                                                            setBrokenMedia((prev) => ({
+                                                                ...prev,
+                                                                [cardKey]: true,
+                                                            }))
+                                                        }
+                                                        className="media-img block h-full w-full object-cover"
+                                                    />
+                                                )}
                                             </div>
 
-                                            <div
-                                                aria-hidden="true"
-                                                className="work-hairline h-px w-full bg-graphite-ink"
-                                            />
+                                            <div className="flex flex-1 flex-col gap-3 p-5 sm:p-6">
+                                                {project.tags?.[0] ? (
+                                                    <span className="font-mono text-[12px] uppercase tracking-[0.02em] text-muted">
+                                                        {project.tags[0]}
+                                                    </span>
+                                                ) : null}
+
+                                                <h3 className="m-0 font-display text-h3 tracking-[-0.02em] text-fg [overflow-wrap:anywhere]">
+                                                    {project.title}
+                                                </h3>
+
+                                                <p className="m-0 font-sans text-[15px] leading-[1.55] text-muted [overflow-wrap:anywhere]">
+                                                    {project.description}
+                                                </p>
+
+                                                {mediaUrl ? (
+                                                    <div className="mt-auto flex flex-wrap items-center gap-4 pt-2">
+                                                        {embed ? (
+                                                            <button
+                                                                type="button"
+                                                                onClick={() =>
+                                                                    setVideo({
+                                                                        url: mediaUrl,
+                                                                        title: project.title,
+                                                                    })
+                                                                }
+                                                                className="btn btn-secondary btn-sm"
+                                                            >
+                                                                <BtnLabel>Play video</BtnLabel>
+                                                            </button>
+                                                        ) : null}
+                                                        <a
+                                                            href={mediaUrl}
+                                                            target="_blank"
+                                                            rel="noopener noreferrer"
+                                                            className="btn-link font-mono text-[12px] sm:text-[13px]"
+                                                        >
+                                                            <span className="link-underline">
+                                                                {getDestinationLabel(mediaUrl)}
+                                                            </span>
+                                                            <span
+                                                                aria-hidden="true"
+                                                                className="ext-arrow"
+                                                            >
+                                                                ↗
+                                                            </span>
+                                                        </a>
+                                                    </div>
+                                                ) : null}
+                                            </div>
                                         </li>
                                     );
                                 })}
@@ -858,17 +723,77 @@ export default function Work() {
                     </div>
                 </div>
             </div>
-            <div className="swiss-container">
-                <SectionRule ground="ink" />
-            </div>
-            {video && (
+
+            {canPreview ? (
+                <div
+                    ref={previewRef}
+                    aria-hidden="true"
+                    className="pointer-events-none fixed left-0 top-0 z-40 h-[225px] w-[360px]"
+                >
+                    <div
+                        data-open={hoveredIndex !== null ? "true" : "false"}
+                        className="work-preview-box h-full w-full overflow-hidden border border-rule bg-surface"
+                    >
+                        <div
+                            style={{
+                                transform: `translate3d(0, -${stripIndex * PREVIEW_H}px, 0)`,
+                                transition: animateStrip
+                                    ? "transform 280ms var(--ease-out)"
+                                    : "none",
+                            }}
+                        >
+                            {devProjects.map((project, index) => {
+                                const imgSrc = project.image?.trim() || "";
+                                const slideKey = `${project.id}-${index}`;
+                                const useTypoCard =
+                                    !imgSrc || Boolean(brokenPreview[slideKey]);
+
+                                return (
+                                    <div
+                                        key={slideKey}
+                                        className="h-[225px] w-[360px] shrink-0 overflow-hidden"
+                                    >
+                                        {useTypoCard ? (
+                                            <div className="flex h-full w-full flex-col justify-between bg-accent p-6 text-on-accent">
+                                                <span className="font-mono text-[12px] uppercase tracking-[0.02em]">
+                                                    {project.type || "Web build"}
+                                                </span>
+                                                <span className="font-display text-[1.75rem] leading-[0.95] tracking-[-0.02em]">
+                                                    {project.title}
+                                                </span>
+                                            </div>
+                                        ) : hasHoveredTable ? (
+                                            <Image
+                                                src={imgSrc}
+                                                alt=""
+                                                width={PREVIEW_W}
+                                                height={PREVIEW_H}
+                                                unoptimized={!imgSrc.startsWith("/")}
+                                                onError={() =>
+                                                    setBrokenPreview((prev) => ({
+                                                        ...prev,
+                                                        [slideKey]: true,
+                                                    }))
+                                                }
+                                                className="block h-full w-full object-cover"
+                                            />
+                                        ) : null}
+                                    </div>
+                                );
+                            })}
+                        </div>
+                    </div>
+                </div>
+            ) : null}
+
+            {video && parseEmbed(video.url) ? (
                 <VideoDialog
                     embed={parseEmbed(video.url)!}
                     title={video.title}
                     sourceUrl={video.url}
                     onClose={() => setVideo(null)}
                 />
-            )}
+            ) : null}
         </section>
     );
 }

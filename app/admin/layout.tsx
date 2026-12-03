@@ -5,7 +5,7 @@ export const metadata = { title: "Admin", robots: { index: false, follow: false 
 
 export default function AdminLayout({ children }: { children: ReactNode }) {
     return (
-        <div data-ground="ink" className="min-h-screen bg-[var(--bg)] text-[var(--fg)]">
+        <div className="min-h-screen bg-bg text-fg">
             {children}
         </div>
     );

@@ -1,151 +1,121 @@
 "use client";
 
-import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { useRef } from "react";
+import { CustomEase } from "gsap/CustomEase";
+import { BtnLabel } from "./Btn";
 import { useContent } from "./ContentProvider";
-import type { ChannelReel } from "@/types";
-import { BtnCmd } from "./Btn";
-import EmbedFrame from "./EmbedFrame";
-import SectionRail from "./SectionRail";
-import SectionRule from "./SectionRule";
 import SplitText from "./SplitText";
 
-gsap.registerPlugin(ScrollTrigger, useGSAP);
-
-
-function ReelCard({ reel }: { reel: ChannelReel }) {
-    // Official Instagram embed: streams from Instagram, nothing is downloaded or hosted here.
-    return (
-        <li className="reel-card min-w-0 shrink-0 basis-[86vw] sm:basis-auto snap-start">
-            <div className="flex aspect-[4/5] items-center overflow-hidden rounded-xl border border-paper/25 bg-black">
-                <EmbedFrame embed={{ kind: "instagram", code: reel.code, media: reel.media ?? "4/5" }} title={reel.title} />
-            </div>
-        </li>
-    );
-}
+gsap.registerPlugin(CustomEase);
+CustomEase.create("swissOut", "0.23,1,0.32,1");
 
 /**
- * SC 06 Channel: Odia web-dev teaching, shown as reel cards in an editor frame.
- * Instagram reels are embedded live from Instagram.
+ * Odia web-dev teaching channel band under 05 / STACK.
+ * Renders reels as lightweight link cards (no iframes on load).
  */
 export default function Channel() {
     const { reels: CHANNEL_REELS, social: SOCIAL_LINKS } = useContent();
-    const link = (name: string) => SOCIAL_LINKS.find((s) => s.name === name)?.url ?? "";
-    const INSTAGRAM = link("Instagram");
-    const YOUTUBE = link("YouTube");
-    const sectionRef = useRef<HTMLElement>(null);
 
-    useGSAP(
-        () => {
-            const mm = gsap.matchMedia();
-            mm.add("(prefers-reduced-motion: no-preference)", () => {
-                if (document.documentElement.getAttribute("data-motion") === "off") return;
-                const cards = gsap.utils.toArray<HTMLElement>(".reel-card", sectionRef.current);
-                if (!cards.length) return;
-                gsap.set(cards, { autoAlpha: 0 });
-                const tl = gsap.timeline({
-                    scrollTrigger: { trigger: ".reel-row", start: "top 75%", once: true },
-                });
-                cards.forEach((el, i) => {
-                    tl.set(el, { autoAlpha: 0.12 }, i * 0.16).set(el, { autoAlpha: 1 }, i * 0.16 + 0.04);
-                });
-            });
-        },
-        { scope: sectionRef }
-    );
+    const instagramUrl =
+        SOCIAL_LINKS.find((s) => s.name.toLowerCase() === "instagram")?.url ??
+        "https://www.instagram.com/iamsachindada";
+    const youtubeUrl =
+        SOCIAL_LINKS.find((s) => s.name.toLowerCase() === "youtube")?.url ??
+        "https://www.youtube.com/@sachindadaorginals";
 
     return (
         <section
-            ref={sectionRef}
             id="channel"
-            data-ground="ink"
             aria-labelledby="channel-heading"
-            className="bg-[var(--bg)] text-[var(--fg)]"
+            className="bg-bg text-fg"
         >
-            <div className="swiss-container py-24 lg:py-36">
+            <div className="swiss-container py-12 sm:py-16 lg:py-20">
                 <div className="swiss-grid items-start">
-                    <SectionRail index="06" label="Channel" inverted />
+                    <div className="swiss-rail">
+                        <p className="m-0 font-mono text-[12px] sm:text-[13px] uppercase tracking-[0.02em] text-muted">
+                            Odia channel
+                        </p>
+                    </div>
 
                     <div className="swiss-content min-w-0">
-                        <p className="font-mono text-[12px] uppercase text-[var(--muted)] m-0 mb-3 inline-flex items-center gap-2">
-                            <span aria-hidden="true" className="rec-dot w-2 h-2 rounded-full bg-rec" />
-                            ON AIR
-                        </p>
-                        <div id="channel-heading" tabIndex={-1}>
+                        <div id="channel-heading">
                             <SplitText
                                 tag="h2"
-                                text="I TEACH WEB DEV IN ODIA."
+                                text="Making tech simple in *Odia*"
                                 textAlign="left"
-                                splitType="chars"
-                                effect="rise"
+                                splitType="lines"
                                 mask
-                                duration={0.9}
-                                delay={22}
+                                from={{ yPercent: 105 }}
+                                to={{ yPercent: 0 }}
+                                duration={0.6}
+                                delay={60}
+                                ease="swissOut"
                                 threshold={0.2}
                                 rootMargin="-40px"
-                                className="display-mask font-display text-d1 uppercase text-paper tracking-[0.01em] block pb-[0.14em]"
+                                className="font-display text-h2 tracking-[-0.02em] leading-[0.92] text-fg block w-full"
                             />
                         </div>
-                        <p className="lede mb-10 lg:mb-14">
-                            A lot of good tutorials assume you think in English, so I make mine in
-                            Odia. Web development lessons on Instagram and YouTube, and reels I
-                            have been editing since 2022.
+
+                        <p className="lede">
+                            Builds, AI tools and setups, explained in Odia on Instagram.
                         </p>
 
-                        <p className="font-mono text-[13px] uppercase tracking-[0.02em] text-paper m-0 mb-6 flex flex-wrap gap-x-6 gap-y-1">
-                            <span>200K+ views across Instagram</span>
-                            <span>3.7K followers</span>
+                        <p className="m-0 mt-5 font-mono text-[12px] sm:text-[13px] tracking-[0.02em] text-fg tabular-nums">
+                            200K+ views across Instagram, 3.7K followers
                         </p>
 
-                        <div className="border border-paper/25 rounded-xl overflow-hidden min-w-0">
-                            <div
-                                aria-hidden="true"
-                                className="flex gap-0 border-b border-paper/25 font-mono text-[12px] text-graphite-ink overflow-hidden"
-                            >
-                                <span className="px-4 py-2 text-paper border-r border-paper/25">lesson-01.html</span>
-                                <span className="px-4 py-2 border-r border-paper/25">lesson-02.css</span>
-                                <span className="hidden sm:inline px-4 py-2 border-r border-paper/25">lesson-03.js</span>
-                            </div>
-                            <div className="p-4 sm:p-6">
-                                <ul className="reel-row m-0 p-0 list-none flex gap-4 overflow-x-auto snap-x snap-mandatory sm:grid sm:grid-cols-3 sm:gap-6 sm:overflow-visible [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-                                    {CHANNEL_REELS.map((reel) => (
-                                        <ReelCard key={reel.code} reel={reel} />
-                                    ))}
-                                </ul>
-                                <p
-                                    aria-hidden="true"
-                                    className="sm:hidden font-mono text-[12px] text-graphite-ink mt-3 mb-0"
-                                >
-                                    swipe -&gt;
-                                </p>
-                            </div>
-                            <div
-                                aria-hidden="true"
-                                className="flex flex-wrap gap-x-4 border-t border-paper/25 px-4 py-2 font-mono text-[12px] text-graphite-ink"
-                            >
-                                <span>
-                                    <span className="text-rec">REC</span>
-                                </span>
-                                <span>lang: odia</span>
-                                <span>@iamsachindada</span>
-                            </div>
-                        </div>
+                        <ul className="m-0 mt-8 grid list-none grid-cols-1 gap-4 p-0 sm:grid-cols-3">
+                            {CHANNEL_REELS.map((reel, index) => {
+                                const reelUrl = `https://www.instagram.com/reel/${reel.code}/`;
+                                return (
+                                    <li key={reel.code} className="min-w-0">
+                                        <a
+                                            href={reelUrl}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            className="flex h-full min-h-[140px] flex-col justify-between gap-4 rounded-[14px] border border-rule bg-surface p-5 text-fg no-underline transition-colors duration-150 hover:bg-surface-2"
+                                        >
+                                            <div className="space-y-2">
+                                                <span className="block font-mono text-[12px] uppercase tracking-[0.02em] text-muted tabular-nums">
+                                                    Reel {String(index + 1).padStart(2, "0")}
+                                                </span>
+                                                <span className="block font-sans text-[16px] font-medium leading-[1.4] text-fg [overflow-wrap:anywhere]">
+                                                    {reel.title}
+                                                </span>
+                                            </div>
 
-                        <div className="mt-8 flex flex-col sm:flex-row sm:flex-wrap gap-4">
-                            <BtnCmd href={INSTAGRAM} target="_blank" rel="noopener noreferrer">
-                                open instagram @iamsachindada
-                            </BtnCmd>
-                            <BtnCmd href={YOUTUBE} target="_blank" rel="noopener noreferrer">
-                                open youtube @sachindadaorginals
-                            </BtnCmd>
+                                            <span className="inline-flex min-h-[44px] items-center gap-1.5 font-mono text-[12px] sm:text-[13px] tracking-[0.02em] text-fg">
+                                                <span className="link-underline">Watch on Instagram</span>
+                                                <span aria-hidden="true" className="ext-arrow">↗</span>
+                                            </span>
+                                        </a>
+                                    </li>
+                                );
+                            })}
+                        </ul>
+
+                        <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+                            <a
+                                href={instagramUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="btn btn-secondary w-full sm:w-auto"
+                            >
+                                <BtnLabel>Instagram @iamsachindada</BtnLabel>
+                                <span aria-hidden="true" className="ext-arrow">↗</span>
+                            </a>
+                            <a
+                                href={youtubeUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="btn btn-secondary w-full sm:w-auto"
+                            >
+                                <BtnLabel>YouTube @sachindadaorginals</BtnLabel>
+                                <span aria-hidden="true" className="ext-arrow">↗</span>
+                            </a>
                         </div>
                     </div>
                 </div>
-            </div>
-            <div className="swiss-container">
-                <SectionRule ground="ink" />
             </div>
         </section>
     );

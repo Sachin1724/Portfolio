@@ -1,22 +1,18 @@
 import About from "@/components/About";
-import { ContentProvider } from "@/components/ContentProvider";
-import { getAllContent } from "@/lib/content";
-import Brands from "@/components/Brands";
 import Channel from "@/components/Channel";
-import CinemaLayer from "@/components/CinemaLayer";
+import ClientWall from "@/components/ClientWall";
+import CommandMenu from "@/components/CommandMenu";
 import Contact from "@/components/Contact";
+import { ContentProvider } from "@/components/ContentProvider";
 import Experience from "@/components/Experience";
-import GroundWipe from "@/components/GroundWipe";
 import Hero from "@/components/Hero";
-import LimeCurtain from "@/components/LimeCurtain";
 import Nav from "@/components/Nav";
-import Process from "@/components/Process";
-import LazyScrollReel from "@/components/LazyScrollReel";
 import Services from "@/components/Services";
 import StatIndex from "@/components/StatIndex";
-import Timeline from "@/components/Timeline";
+import Toaster from "@/components/Toaster";
 import ToolsMarquee from "@/components/ToolsMarquee";
 import Work from "@/components/Work";
+import { getAllContent } from "@/lib/content";
 
 // Cached at the CDN and rebuilt every 5 minutes, or at once when the admin saves (revalidatePath in the admin API).
 export const revalidate = 300;
@@ -25,36 +21,21 @@ export default async function Home() {
     const content = await getAllContent();
     return (
         <ContentProvider value={content}>
-            <CinemaLayer />
-            <LazyScrollReel />
             <Nav />
-            <Timeline />
             <main id="main" tabIndex={-1}>
                 <Hero />
-                <Brands />
-                <ToolsMarquee />
                 <Work />
-                <GroundWipe fromGround="ink" toGround="paper">
-                    <About />
-                </GroundWipe>
+                <ClientWall />
+                <Services />
+                <About />
                 <Experience />
-                <GroundWipe fromGround="paper" toGround="ink">
-                    <Channel />
-                </GroundWipe>
-                <GroundWipe fromGround="ink" toGround="paper">
-                    <StatIndex />
-                </GroundWipe>
-                <GroundWipe fromGround="paper" toGround="ink">
-                    <Services />
-                </GroundWipe>
-                <GroundWipe fromGround="ink" toGround="paper">
-                    <Process />
-                </GroundWipe>
-                <LimeCurtain />
-                <GroundWipe fromGround="paper" toGround="ink">
-                    <Contact />
-                </GroundWipe>
+                <StatIndex />
+                <ToolsMarquee />
+                <Channel />
+                <Contact />
             </main>
+            <CommandMenu />
+            <Toaster />
         </ContentProvider>
     );
 }

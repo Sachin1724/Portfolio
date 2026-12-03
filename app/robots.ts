@@ -7,6 +7,6 @@ export default function robots(): MetadataRoute.Robots {
       allow: '/',
       disallow: '/admin/',
     },
-    sitemap: 'https://sachidanandamallick.vercel.app/sitemap.xml',
+    sitemap: 'https://iamsachindada.com/sitemap.xml',
   }
 }

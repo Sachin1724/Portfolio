@@ -31,16 +31,16 @@ export const TICKER_SKILLS = [
 
 // ─── Clients ──────────────────────────────────────────────
 export const CLIENTS: ClientItem[] = [
-    { name: "Skyro Private Limited", status: "now", credit: "BUILT FOR", scope: "E-commerce website and billing system." },
-    { name: "odia.iamsoubh.com", status: "now", credit: "BUILT AND MANAGED FOR", scope: "I build and manage the website and its e-commerce pages.", url: "https://odia.iamsoubh.com" },
-    { name: "Dristy Marketplace", status: "past", credit: "BUILT FOR", scope: "Quick-commerce B2B system for fast wholesale delivery from factory to retailers.", url: "https://dristymarketplace.com/" },
-    { name: "Viral Vir", status: "past", credit: "VIDEO EDITS FOR", logo: "/assets/images/clients/client-1.png" },
-    { name: "Cubiktech", status: "past", credit: "WITH", logo: "/assets/images/clients/client-2.png" },
-    { name: "Dear Sir Bari Sir", status: "past", credit: "WITH", logo: "/assets/images/clients/client-3.png" },
-    { name: "BPUT Odisha", status: "past", credit: "EVENT CONTENT FOR, 2024", logo: "/assets/images/clients/client-4.png" },
-    { name: "MO Nimapada", status: "past", credit: "WITH", logo: "/assets/images/clients/client-5.png" },
-    { name: "GDG Ranchi", status: "past", credit: "MEDIA PARTNER, DEVFEST 2025", logo: "/assets/images/clients/client-6.png" },
-    { name: "Master Chef Rourkela", status: "past", credit: "WITH", logo: "/assets/images/clients/client-7-mark.png" },
+    { name: "Skyro Private Limited", wordmark: "stacked", logoMono: "/assets/images/clients/skyro-logo.png", status: "now", credit: "BUILT FOR", scope: "E-commerce website and billing system." },
+    { name: "odia.iamsoubh.com", wordmark: "mono", logo: "/assets/images/clients/iamsoubh-face.jpg", logoMono: "/assets/images/clients/iamsoubh-logo.png", status: "now", credit: "BUILT AND MANAGED FOR", scope: "I build and manage the website and its e-commerce pages.", url: "https://odia.iamsoubh.com" },
+    { name: "Dristy Marketplace", wordmark: "serif", status: "past", credit: "BUILT FOR", scope: "Quick-commerce B2B system for fast wholesale delivery from factory to retailers.", url: "https://dristymarketplace.com/" },
+    { name: "Viral Vir", wordmark: "heavy", status: "past", credit: "VIDEO EDITS FOR", logo: "/assets/images/clients/client-1.png" },
+    { name: "Cubiktech", wordmark: "tight", status: "past", credit: "WITH", logo: "/assets/images/clients/client-2.png" },
+    { name: "Dear Sir Bari Sir", wordmark: "light", status: "past", credit: "WITH", logo: "/assets/images/clients/client-3.png" },
+    { name: "BPUT Odisha", wordmark: "wide", status: "past", credit: "EVENT CONTENT FOR, 2024", logo: "/assets/images/clients/client-4.png" },
+    { name: "MO Nimapada", wordmark: "heavy", status: "past", credit: "WITH", logo: "/assets/images/clients/client-5.png" },
+    { name: "GDG Ranchi", wordmark: "stacked", status: "past", credit: "MEDIA PARTNER, DEVFEST 2025", logo: "/assets/images/clients/client-6.png" },
+    { name: "Master Chef Rourkela", wordmark: "serif", status: "past", credit: "WITH", logo: "/assets/images/clients/client-7-mark.png" },
 ];
 
 // ─── About / Skills Tags ─────────────────────────────────
@@ -55,75 +55,75 @@ export const ABOUT_SKILLS = [
     "Landing Page Development",
 ];
 
-// ─── Packages (Freelance Services) ───────────────────────
+// ─── Packages (Website Types) ────────────────────────────
 export const PACKAGES: PackageItem[] = [
     {
-        id: "reels",
-        badge: "Reels",
-        name: "Reel Retainer",
-        description: "For creators and small brands who want consistent, high-quality reels every week.",
+        id: "landing",
+        badge: "01",
+        name: "Landing pages",
+        description: "For a launch, a product, or a personal brand that needs one page that loads fast and gets people to act.",
         features: [
-            "4 edited reels per month",
-            "Captions + subtitles included",
-            "2 revision rounds each",
-            "Delivered in 3 days",
-            "Trending audio suggestions",
+            "Custom Next.js build",
+            "Responsive layout",
+            "SEO and analytics",
+            "Contact or booking hookup",
         ],
-        ctaText: "Ask for a quote",
-        emailSubject: "Quote request: Reel Retainer",
+        ctaText: "Scope this build",
+        emailSubject: "landing",
     },
     {
-        id: "brand",
-        badge: "Brand",
-        name: "Brand Starter",
-        description: "Includes a mobile-responsive 1-page landing website, 3 motion graphics or banners, and a logo animation.",
+        id: "business",
+        badge: "02",
+        name: "Business websites with an admin panel",
+        description: "For companies that want to update projects, pages and copy without touching code.",
         features: [
-            "1-page landing website",
-            "3 motion graphics / banners",
-            "Logo animation",
-            "Mobile responsive design",
+            "Multi-page site",
+            "Your own /admin editor",
+            "Fast edge caching",
+            "Social share cards",
         ],
-        ctaText: "Ask for a quote",
-        emailSubject: "Quote request: Brand Starter",
+        ctaText: "Scope this build",
+        emailSubject: "business",
     },
     {
-        id: "video",
-        badge: "Video",
-        name: "Full Video Starter",
-        description: "High-quality editing for long-form / full-size videos up to 30 mins (Podcast, Comedy, Gaming, Story).",
+        id: "commerce",
+        badge: "03",
+        name: "Online stores and billing",
+        description: "For shops selling in India or abroad.",
         features: [
-            "Up to 30 mins video editing",
-            "Premium sound designing",
-            "Custom motion graphics",
-            "2 revision rounds included",
-            "Thumbnail design on request",
+            "Product catalogue",
+            "Cart and checkout (Stripe or UPI)",
+            "Invoices and billing flow",
+            "Order tracking",
         ],
-        ctaText: "Ask for a quote",
-        emailSubject: "Quote request: Full Video Starter",
+        ctaText: "Scope this build",
+        emailSubject: "commerce",
     },
     {
-        id: "webdev",
-        badge: "Web Dev",
-        name: "Landing Page",
-        description: "Fast, clean, conversion-ready landing page for your product, startup, or portfolio.",
+        id: "app",
+        badge: "04",
+        name: "Custom web apps and B2B platforms",
+        description: "For a workflow, marketplace or MVP that runs real operations.",
         features: [
-            "Custom HTML/CSS/JS or React",
-            "Fully mobile responsive",
-            "Contact form integration",
-            "Basic SEO setup",
-            "Delivered in 5 to 7 days",
+            "Logins and roles",
+            "APIs",
+            "MongoDB, PostgreSQL or Redis",
+            "Cloud deploy",
         ],
-        ctaText: "Ask for a quote",
-        emailSubject: "Quote request: Landing Page",
+        ctaText: "Scope this build",
+        emailSubject: "app",
     },
 ];
 
 // ─── Channel (reel cards) ────────────────────────────────
 // Owner: set `thumb` (e.g. "/assets/channel/reel-01.webp") and `href` (real reel URL) per card.
 export const CHANNEL_REELS: ChannelReel[] = [
-    { code: "DPwqsY-EiEp", title: "Instagram reel 1 by @iamsachindada" },
-    { code: "DRupYfzjlrq", title: "Instagram reel 2 by @iamsachindada" },
-    { code: "DLqAI4YtgJd", title: "Instagram reel 3 by @iamsachindada", media: "16/9" },
+    { code: "DfI-y5Oh8Sq", title: "The story behind the Odia Viral Calendar 2027 website" },
+    { code: "DfHWzrLND80", title: "OpenFlow: an offline AI voice-to-text app I built for Windows" },
+    { code: "DgWOnfchLnk", title: "Free Odia subtitles, generated locally (Vaani TTS project)" },
+    { code: "DfmXCrhiwxw", title: "PMEC IEEE Edge AI Hackathon" },
+    { code: "DdVKd2AhGbH", title: "How do you make a drone autonomous?" },
+    { code: "Ddv0-WfBHb-", title: "ESP32 as a Bluetooth speaker" },
 ];
 
 // ─── Contact Process Steps ───────────────────────────────
@@ -159,17 +159,6 @@ export const DEV_PROJECTS = projectsData.DEV_PROJECTS as Project[];
 // ─── Skills (kept for admin/resume) ──────────────────────
 export const SKILL_CATEGORIES: SkillCategory[] = [
     {
-        title: "Editing & Content",
-        skills: [
-            { name: "Video Editing" },
-            { name: "Motion Graphics" },
-            { name: "Color Grading" },
-            { name: "Audio Mixing" },
-            { name: "Scriptwriting" },
-            { name: "Audacity" },
-        ],
-    },
-    {
         title: "Frontend Development",
         skills: [
             { name: "HTML & CSS" },
@@ -189,6 +178,17 @@ export const SKILL_CATEGORIES: SkillCategory[] = [
             { name: "PostgreSQL" },
             { name: "Git & GitHub" },
             { name: "REST APIs" },
+        ],
+    },
+    {
+        title: "Editing & Content",
+        skills: [
+            { name: "Video Editing" },
+            { name: "Motion Graphics" },
+            { name: "Color Grading" },
+            { name: "Audio Mixing" },
+            { name: "Scriptwriting" },
+            { name: "Audacity" },
         ],
     },
     {

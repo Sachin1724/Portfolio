@@ -1,5 +1,7 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+    // QA builds set NEXT_DIST_DIR=.next-qa so they never clobber a running `next dev`.
+    distDir: process.env.NEXT_DIST_DIR || ".next",
     eslint: {
         // Warning: This allows production builds to successfully complete even if
         // your project has ESLint errors.

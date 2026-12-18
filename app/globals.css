@@ -26,7 +26,6 @@
     --ease-in-out: cubic-bezier(0.16, 1, 0.3, 1);
     --ink: 22 36 74;
     --ink-2: 31 47 92;
-    --font-sans: "Helvetica Neue", Helvetica, Arial, sans-serif;
     color-scheme: light;
   }
 
@@ -50,6 +49,10 @@
 
   * {
     box-sizing: border-box;
+  }
+
+  body {
+    --font-sans: var(--font-arimo), "Helvetica Neue", Helvetica, Arial, sans-serif;
   }
 
   html,
@@ -361,6 +364,25 @@
     }
   }
 
+  /* Decorative asterisk: quarter turn when its link or button is hovered or focused. */
+  .btn-ast {
+    display: inline-block;
+    flex: none;
+    width: 1em;
+    height: 1em;
+  }
+
+  @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+    .btn-ast {
+      transition: transform 300ms var(--ease-out);
+    }
+
+    :is(a, button):is(:hover, :focus-visible) .btn-ast,
+    .tile:hover .btn-ast {
+      transform: rotate(90deg);
+    }
+  }
+
   /* Contact chips */
   .chip-control {
     transition:
@@ -472,6 +494,43 @@
       opacity 300ms var(--ease-out),
       transform 300ms var(--ease-out),
       visibility 0s;
+  }
+
+  /* Pill nav link: circle fill is driven by GSAP; reduced motion swaps colour instantly. */
+  @media (prefers-reduced-motion: reduce) {
+    .pl-circle,
+    .pl-hover {
+      display: none;
+    }
+
+    .pill-link:focus-visible {
+      background-color: var(--accent);
+      color: var(--on-accent);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) and (hover: hover) and (pointer: fine) {
+    .pill-link:hover {
+      background-color: var(--accent);
+      color: var(--on-accent);
+    }
+  }
+
+  .pill-link:is(:hover, :focus-visible) .pl-dot {
+    opacity: 0;
+  }
+
+  /* Sheet items rise in, staggered */
+  .sheet-item {
+    opacity: 0;
+    transform: translate3d(0, 24px, 0);
+    transition: opacity 300ms var(--ease-out), transform 300ms var(--ease-out);
+  }
+
+  .nav-sheet[data-open="true"] .sheet-item {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+    transition-delay: calc(var(--i, 0) * 60ms + 80ms);
   }
 
   /* Drawer */
@@ -909,5 +968,15 @@ html[data-preload="on"] .preloader {
     .marquee-track {
       animation: none;
     }
+  }
+}
+
+@layer components {
+  .marquee-slow .marquee-track {
+    animation-duration: 48s;
+  }
+  .marquee:hover .marquee-track,
+  .marquee:focus-within .marquee-track {
+    animation-play-state: paused;
   }
 }

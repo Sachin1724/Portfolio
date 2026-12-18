@@ -3,6 +3,7 @@
 import { useLenis } from "lenis/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { buildBriefMailto, CONTACT_EMAIL } from "@/lib/booking";
+import Asterisk from "./Asterisk";
 import { BtnLabel } from "./Btn";
 import { useContent } from "./ContentProvider";
 import Magnetic from "./Magnetic";
@@ -434,6 +435,7 @@ export default function Contact() {
                                         </p>
                                         <a href={mailto} className="btn btn-primary mt-3 cursor-pointer">
                                             <BtnLabel>Email this brief now</BtnLabel>
+                                            <Asterisk />
                                         </a>
                                     </div>
                                 ) : null}
@@ -444,12 +446,16 @@ export default function Contact() {
                                         {status === "submitting" ? (
                                             <span className="label-blur-in">Sending your brief…</span>
                                         ) : (
-                                            <BtnLabel>Send this brief</BtnLabel>
+                                            <>
+                                                <BtnLabel>Send this brief</BtnLabel>
+                                                <Asterisk />
+                                            </>
                                         )}
                                     </button>
                                     </Magnetic>
                                     <a href={mailto} className="btn btn-secondary w-full cursor-pointer sm:w-auto">
                                         <BtnLabel>Email it instead</BtnLabel>
+                                        <Asterisk />
                                     </a>
                                 </div>
                             </form>
@@ -473,9 +479,11 @@ export default function Contact() {
                             <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
                                 <a href={instagram ? INSTAGRAM_DM : "#"} target="_blank" rel="noopener noreferrer" className="btn btn-secondary cursor-pointer">
                                     <BtnLabel>DM @iamsachindada</BtnLabel>
+                                    <Asterisk />
                                 </a>
                                 <a href={`mailto:${CONTACT_EMAIL}`} className="btn btn-secondary cursor-pointer [overflow-wrap:anywhere]">
                                     <BtnLabel>Email me directly</BtnLabel>
+                                    <Asterisk />
                                 </a>
                             </div>
                         </div>
@@ -494,7 +502,7 @@ export default function Contact() {
                                     className="btn-link inline-flex min-h-[44px] cursor-pointer items-center px-2 font-mono text-[13px]"
                                 >
                                     <span className="link-underline">{social.name}</span>
-                                    <span aria-hidden="true" className="ext-arrow">↗</span>
+                                    <Asterisk />
                                 </a>
                             </li>
                         ))}

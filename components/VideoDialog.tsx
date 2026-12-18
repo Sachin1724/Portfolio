@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import type { Embed } from "@/lib/embed";
-import BtnArrow from "./BtnArrow";
+import Asterisk from "./Asterisk";
 import EmbedFrame from "./EmbedFrame";
 
 interface VideoDialogProps {
@@ -70,7 +70,7 @@ export default function VideoDialog({ embed, title, sourceUrl, onClose }: VideoD
                     className="mt-3 inline-flex min-h-[44px] items-center gap-2 font-mono text-[12px] uppercase tracking-[0.06em] text-paper no-underline"
                 >
                     Open on {where}
-                    <BtnArrow className="h-3 w-3" />
+                    <Asterisk className="text-[14px]" />
                 </a>
             </div>
         </div>

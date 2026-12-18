@@ -1,5 +1,6 @@
 "use client";
 
+import Asterisk from "./Asterisk";
 import gsap from "gsap";
 import { useGSAP } from "@gsap/react";
 import { useLenis } from "lenis/react";
@@ -99,17 +100,17 @@ export default function Hero() {
                                     <a
                                         href="#packages"
                                         onClick={(e) => go(e, "packages")}
-                                        className="inline-flex min-h-[48px] items-center rounded-full bg-[#304B8E] px-6 font-sans text-[15px] font-semibold text-[#F0EFE0] no-underline transition-transform duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] active:scale-[0.98]"
+                                        className="inline-flex min-h-[48px] items-center gap-2 rounded-full bg-[#304B8E] px-6 font-sans text-[15px] font-semibold text-[#F0EFE0] no-underline transition-transform duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] active:scale-[0.98]"
                                     >
-                                        Buy a package
+                                        Buy a package <Asterisk />
                                     </a>
                                 </Magnetic>
                                 <a
                                     href="#work"
                                     onClick={(e) => go(e, "work")}
-                                    className="inline-flex min-h-[48px] items-center rounded-full border border-ink/25 bg-paper/80 px-6 font-sans text-[15px] font-semibold text-ink no-underline backdrop-blur-sm transition-[background-color,border-color] duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] fine:hover:border-ink"
+                                    className="inline-flex min-h-[48px] items-center gap-2 rounded-full border border-ink/25 bg-paper/80 px-6 font-sans text-[15px] font-semibold text-ink no-underline backdrop-blur-sm transition-[background-color,border-color] duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] fine:hover:border-ink"
                                 >
-                                    See shipped builds
+                                    See shipped builds <Asterisk />
                                 </a>
                             </div>
                         </div>

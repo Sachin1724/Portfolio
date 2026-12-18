@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Anton, Bricolage_Grotesque, JetBrains_Mono, Noto_Sans_Oriya } from "next/font/google";
+import { Anton, Arimo, Bricolage_Grotesque, JetBrains_Mono, Noto_Sans_Oriya } from "next/font/google";
 import "./globals.css";
 import Preloader from "@/components/Preloader";
 import SmoothScroll from "@/components/SmoothScroll";
@@ -15,6 +15,12 @@ const anton = Anton({
     subsets: ["latin"],
     weight: "400",
     variable: "--font-index",
+    display: "swap",
+});
+
+const arimo = Arimo({
+    subsets: ["latin"],
+    variable: "--font-arimo",
     display: "swap",
 });
 
@@ -90,7 +96,7 @@ export default function RootLayout({
     return (
         <html lang="en" suppressHydrationWarning>
             <body
-                className={`${bricolage.variable} ${odia.variable} ${anton.variable} ${jetbrainsMono.variable} bg-bg text-fg font-sans antialiased`}
+                className={`${bricolage.variable} ${arimo.variable} ${odia.variable} ${anton.variable} ${jetbrainsMono.variable} bg-bg text-fg font-sans antialiased`}
             >
                 <script
                     dangerouslySetInnerHTML={{

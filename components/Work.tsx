@@ -10,6 +10,7 @@ import type { Project } from "@/types";
 import { useContent } from "./ContentProvider";
 import SectionTitle from "./SectionTitle";
 import CountUp from "./CountUp";
+import Asterisk from "./Asterisk";
 import VideoDialog from "./VideoDialog";
 
 registerSwissMotion();
@@ -197,7 +198,7 @@ export default function Work() {
                                     onClick={(e) => openDrawer(skyro, e)}
                                     className={`${detailBtn} mt-6 text-snow fine:hover:bg-lime fine:hover:text-ink`}
                                 >
-                                    Read the brief <span aria-hidden="true" className="nudge-arrow">→</span>
+                                    Read the brief <Asterisk />
                                 </button>
                             </div>
                         </article>
@@ -232,7 +233,7 @@ export default function Work() {
                                             rel="noopener noreferrer"
                                             className={`${detailBtn} bg-fg text-bg no-underline fine:hover:bg-lime fine:hover:text-ink`}
                                         >
-                                            {host(dristy.live_url)} <span aria-hidden="true">↗</span>
+                                            {host(dristy.live_url)} <Asterisk />
                                         </a>
                                     ) : null}
                                     <button type="button" onClick={(e) => openDrawer(dristy, e)} className={`${detailBtn} text-fg fine:hover:bg-surface-2`}>
@@ -270,7 +271,7 @@ export default function Work() {
                                                 rel="noopener noreferrer"
                                                 className={`${detailBtn} bg-ink text-snow no-underline fine:hover:bg-ink-2`}
                                             >
-                                                Open site <span aria-hidden="true">↗</span>
+                                                Open site <Asterisk />
                                             </a>
                                         ) : null}
                                         <button type="button" onClick={(e) => openDrawer(p, e)} className={`${detailBtn} text-ink fine:hover:bg-ink fine:hover:text-snow`}>
@@ -408,9 +409,7 @@ export default function Work() {
                                             <span className="flex flex-col gap-1 border-t border-white/10 p-4">
                                                 <span className="flex items-center justify-between gap-3 font-display text-[1.25rem] font-semibold leading-tight">
                                                     <span className="min-w-0 [overflow-wrap:anywhere]">{p.title}</span>
-                                                    <span aria-hidden="true" className="nudge-arrow shrink-0 text-lime">
-                                                        ↗
-                                                    </span>
+                                                    <Asterisk className="shrink-0 text-lime" />
                                                 </span>
                                                 <span className="font-sans text-[13px] leading-snug text-snow/70">
                                                     {p.type ?? p.tags?.[0] ?? (tab === "dev" ? "Web build" : "Video")}
@@ -495,7 +494,7 @@ export default function Work() {
                                             rel="noopener noreferrer"
                                             className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-white/25 px-5 font-sans text-[14px] font-semibold text-snow no-underline transition-colors duration-200 fine:hover:bg-white/10"
                                         >
-                                            {l.label} <span aria-hidden="true">↗</span>
+                                            {l.label} <Asterisk />
                                         </a>
                                     ))}
                                     {!selEmbed && selLinks.length === 0 ? (

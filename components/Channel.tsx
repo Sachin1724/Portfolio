@@ -1,5 +1,6 @@
 "use client";
 
+import Asterisk from "./Asterisk";
 import { BtnLabel } from "./Btn";
 import { useContent } from "./ContentProvider";
 import SectionTitle from "./SectionTitle";
@@ -24,11 +25,11 @@ export default function Channel() {
                     <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
                         <a href={instagramUrl} target="_blank" rel="noopener noreferrer" className="btn btn-secondary w-full sm:w-auto">
                             <BtnLabel>Instagram @iamsachindada</BtnLabel>
-                            <span aria-hidden="true" className="ext-arrow">↗</span>
+                            <Asterisk />
                         </a>
                         <a href={youtubeUrl} target="_blank" rel="noopener noreferrer" className="btn btn-secondary w-full sm:w-auto">
                             <BtnLabel>YouTube @sachindadaorginals</BtnLabel>
-                            <span aria-hidden="true" className="ext-arrow">↗</span>
+                            <Asterisk />
                         </a>
                     </div>
                 </div>
@@ -47,9 +48,7 @@ export default function Channel() {
                                     {String(index + 1).padStart(2, "0")}
                                 </span>
                                 <span className="font-display text-[1.125rem] font-semibold leading-[1.25] [overflow-wrap:anywhere] sm:text-[1.5rem]">{reel.title}</span>
-                                <span aria-hidden="true" className="nudge-arrow text-[1.5rem] text-mark">
-                                    ↗
-                                </span>
+                                <Asterisk className="text-[1.5rem] text-mark" />
                             </a>
                         </li>
                     ))}

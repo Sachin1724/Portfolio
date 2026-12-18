@@ -1,5 +1,6 @@
 "use client";
 
+import Asterisk from "./Asterisk";
 import { useGSAP } from "@gsap/react";
 import { useRef } from "react";
 import { registerSwissMotion, revealOnScroll } from "@/lib/motion";
@@ -49,7 +50,7 @@ export default function Experience() {
                                         rel="noopener noreferrer"
                                         className="btn btn-primary min-h-[52px] px-7"
                                     >
-                                        Download Resume (PDF) <span aria-hidden="true">↓</span>
+                                        Download Resume (PDF) <Asterisk />
                                     </a>
                                 </Magnetic>
                             </div>

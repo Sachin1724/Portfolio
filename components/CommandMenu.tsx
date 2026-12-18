@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { CONTACT_EMAIL, openCallRequest } from "@/lib/booking";
 import { toggleTheme } from "@/lib/theme";
 import { showToast } from "@/lib/toast";
+import Asterisk from "./Asterisk";
 import Kbd from "./Kbd";
 
 interface CommandItem {
@@ -452,12 +453,7 @@ export default function CommandMenu() {
                                             <span className="font-sans text-[15px] font-medium text-fg [overflow-wrap:anywhere]">
                                                 {cmd.label}
                                                 {cmd.external ? (
-                                                    <span
-                                                        aria-hidden="true"
-                                                        className="ml-1.5"
-                                                    >
-                                                        ↗
-                                                    </span>
+                                                    <Asterisk className="ml-1.5 align-[-0.1em]" />
                                                 ) : null}
                                             </span>
                                         </span>

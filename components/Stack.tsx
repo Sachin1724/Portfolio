@@ -1,5 +1,6 @@
 "use client";
 
+import Asterisk from "./Asterisk";
 import Image from "next/image";
 import { useRef, useState } from "react";
 import { useContent } from "./ContentProvider";
@@ -102,7 +103,7 @@ export default function Stack() {
                                         rel="noopener noreferrer"
                                         className="mt-5 inline-flex min-h-[44px] items-center gap-2 rounded-full bg-ink px-5 font-sans text-[14px] font-semibold text-snow no-underline active:scale-[0.98]"
                                     >
-                                        Watch the demo reel <span aria-hidden="true">↗</span>
+                                        Watch the demo reel <Asterisk />
                                     </a>
                                 </>
                             ) : (

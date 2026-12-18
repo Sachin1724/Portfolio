@@ -7,6 +7,7 @@ import { pressSpark, prefersReducedMotion, registerSwissMotion, revealOnScroll }
 import type { PackageItem } from "@/types";
 import { useContent } from "./ContentProvider";
 import Magnetic from "./Magnetic";
+import Asterisk from "./Asterisk";
 import SectionTitle from "./SectionTitle";
 
 registerSwissMotion();
@@ -129,9 +130,7 @@ export default function Services() {
                                                 className="btn btn-primary relative w-full justify-between overflow-hidden px-6"
                                             >
                                                 <span>{pkg.ctaText || "Select & Onboard"}</span>
-                                                <span aria-hidden="true" className="nudge-arrow">
-                                                    →
-                                                </span>
+                                                <Asterisk />
                                             </button>
                                         </Magnetic>
                                     </div>

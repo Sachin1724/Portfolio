@@ -448,14 +448,6 @@
     backdrop-filter: none;
   }
 
-  /* Floating capsule nav */
-  .nav-capsule {
-    background-color: color-mix(in srgb, var(--surface) 85%, transparent);
-    -webkit-backdrop-filter: blur(24px);
-    backdrop-filter: blur(24px);
-    border: 1px solid color-mix(in srgb, var(--fg) 12%, transparent);
-  }
-
   .status-dot {
     position: relative;
     display: inline-block;
@@ -473,64 +465,6 @@
     border-radius: 999px;
     background-color: var(--status);
     animation: status-pulse 2.4s var(--ease-out) infinite;
-  }
-
-  /* Mobile menu sheet: opacity + translate only, hidden from tab order when closed */
-  .nav-sheet {
-    visibility: hidden;
-    opacity: 0;
-    transform: translate3d(0, -12px, 0);
-    transition:
-      opacity 300ms var(--ease-out),
-      transform 300ms var(--ease-out),
-      visibility 0s linear 300ms;
-  }
-
-  .nav-sheet[data-open="true"] {
-    visibility: visible;
-    opacity: 1;
-    transform: translate3d(0, 0, 0);
-    transition:
-      opacity 300ms var(--ease-out),
-      transform 300ms var(--ease-out),
-      visibility 0s;
-  }
-
-  /* Pill nav link: circle fill is driven by GSAP; reduced motion swaps colour instantly. */
-  @media (prefers-reduced-motion: reduce) {
-    .pl-circle,
-    .pl-hover {
-      display: none;
-    }
-
-    .pill-link:focus-visible {
-      background-color: var(--accent);
-      color: var(--on-accent);
-    }
-  }
-
-  @media (prefers-reduced-motion: reduce) and (hover: hover) and (pointer: fine) {
-    .pill-link:hover {
-      background-color: var(--accent);
-      color: var(--on-accent);
-    }
-  }
-
-  .pill-link:is(:hover, :focus-visible) .pl-dot {
-    opacity: 0;
-  }
-
-  /* Sheet items rise in, staggered */
-  .sheet-item {
-    opacity: 0;
-    transform: translate3d(0, 24px, 0);
-    transition: opacity 300ms var(--ease-out), transform 300ms var(--ease-out);
-  }
-
-  .nav-sheet[data-open="true"] .sheet-item {
-    opacity: 1;
-    transform: translate3d(0, 0, 0);
-    transition-delay: calc(var(--i, 0) * 60ms + 80ms);
   }
 
   /* Drawer */

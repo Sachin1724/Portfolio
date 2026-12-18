@@ -1,798 +1,515 @@
 "use client";
 
+import { useGSAP } from "@gsap/react";
+import { useLenis } from "lenis/react";
 import Image from "next/image";
-import {
-    useCallback,
-    useEffect,
-    useRef,
-    useState,
-    type CSSProperties,
-} from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { parseEmbed } from "@/lib/embed";
-import {
-    finePointer,
-    prefersReducedMotion,
-    registerSwissMotion,
-    subscribeMotionPreferences,
-} from "@/lib/motion";
+import { prefersReducedMotion, registerSwissMotion, revealOnScroll } from "@/lib/motion";
 import type { Project } from "@/types";
-import { BtnLabel } from "./Btn";
 import { useContent } from "./ContentProvider";
-import SectionRail from "./SectionRail";
-import SplitText from "./SplitText";
+import SectionTitle from "./SectionTitle";
+import CountUp from "./CountUp";
 import VideoDialog from "./VideoDialog";
 
 registerSwissMotion();
 
-type WorkTab = "dev" | "media";
+type Tab = "dev" | "media";
 
-const PREVIEW_W = 360;
-const PREVIEW_H = 225;
-const LERP_FACTOR = 0.12;
+const TABS: Array<{ id: Tab; label: string }> = [
+    { id: "dev", label: "Web & Systems" },
+    { id: "media", label: "Video & Media Archive" },
+];
 
-function getPrimaryLink(project: Project): { url: string; label: string } | null {
-    if (project.live_url) return { url: project.live_url, label: "Live" };
-    if (project.github_url) return { url: project.github_url, label: "GitHub" };
-    if (project.link) return { url: project.link, label: "Visit" };
-    if (project.video_url) return { url: project.video_url, label: "Watch" };
-    return null;
+/** The Skyro client logo stands in for a screenshot (no site capture exists). */
+const LOGO_IMAGES: Record<string, string> = { skyro: "/assets/images/clients/skyro-logo.png" };
+
+const FOCUSABLE = "a[href], button:not([disabled])";
+
+const imageOf = (p: Project) => p.image?.trim() || p.thumbnail?.trim() || LOGO_IMAGES[p.id] || "";
+
+function linksOf(p: Project): Array<{ url: string; label: string }> {
+    const out: Array<{ url: string; label: string }> = [];
+    if (p.live_url) out.push({ url: p.live_url, label: "Open live site" });
+    if (p.github_url) out.push({ url: p.github_url, label: "View source on GitHub" });
+    if (p.link) out.push({ url: p.link, label: "Open link" });
+    return out;
 }
 
-function getAllDevLinks(project: Project): Array<{ url: string; label: string }> {
-    const links: Array<{ url: string; label: string }> = [];
-    if (project.live_url) links.push({ url: project.live_url, label: "Live" });
-    if (project.github_url) links.push({ url: project.github_url, label: "GitHub" });
-    if (project.link) links.push({ url: project.link, label: "Visit" });
-    return links;
-}
+const host = (url: string) => url.replace(/^https?:\/\//, "").replace(/\/$/, "");
 
-function getDestinationLabel(url: string): string {
-    const lower = url.toLowerCase();
-    if (lower.includes("youtu.be") || lower.includes("youtube.com")) return "Open on YouTube";
-    if (lower.includes("instagram.com")) return "Open on Instagram";
-    return "Open link";
-}
-
-/** Preview sits right of and below the cursor, flipping left or up when it would leave the viewport. */
-function clampPreviewPosition(clientX: number, clientY: number): { x: number; y: number } {
-    const pad = 16;
-    let x = clientX + 24;
-    if (x + PREVIEW_W + pad > window.innerWidth) x = clientX - 24 - PREVIEW_W;
-    let y = clientY + 16;
-    if (y + PREVIEW_H + pad > window.innerHeight) y = clientY - 16 - PREVIEW_H;
-    return {
-        x: Math.max(pad, x),
-        y: Math.max(pad, y),
-    };
-}
-
-/**
- * 01 / WORK: WAI-ARIA tabbed showcase with sliding underline indicator, Web builds ledger
- * (wipe hover, title shift, index swap, 360x225 lerp+tilt vertical-strip cursor preview),
- * and Video archive grid.
- */
+/** Section 01: header band, asymmetric proof bento, filterable Noir strip, detail drawer. */
 export default function Work() {
-    const { projects } = useContent();
-    const devProjects = projects.DEV_PROJECTS;
-    const mediaProjects = projects.MEDIA_PROJECTS;
+    const { projects, clients } = useContent();
+    const lenis = useLenis();
+    const dev = projects.DEV_PROJECTS;
+    const media = projects.MEDIA_PROJECTS;
+    const root = useRef<HTMLElement>(null);
+    const strip = useRef<HTMLUListElement>(null);
+    const drawerRef = useRef<HTMLDivElement>(null);
+    const closeRef = useRef<HTMLButtonElement>(null);
+    const openerRef = useRef<HTMLElement | null>(null);
+    const tabRefs = useRef<Record<Tab, HTMLButtonElement | null>>({ dev: null, media: null });
 
-    const [activeTab, setActiveTab] = useState<WorkTab>("dev");
-    const [hasSwitchedTab, setHasSwitchedTab] = useState(false);
-    const [expandedKey, setExpandedKey] = useState<string | null>(null);
+    const [tab, setTab] = useState<Tab>("dev");
+    const [sel, setSel] = useState<Project | null>(null);
+    const [drawerOpen, setDrawerOpen] = useState(false);
     const [video, setVideo] = useState<{ url: string; title: string } | null>(null);
-    const [canPreview, setCanPreview] = useState(false);
-    const [hasHoveredTable, setHasHoveredTable] = useState(false);
-    const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
-    const [stripIndex, setStripIndex] = useState(0);
-    const [animateStrip, setAnimateStrip] = useState(false);
-    const [brokenMedia, setBrokenMedia] = useState<Record<string, boolean>>({});
-    const [brokenPreview, setBrokenPreview] = useState<Record<string, boolean>>({});
+    const [broken, setBroken] = useState<Record<string, boolean>>({});
+    const [edge, setEdge] = useState({ start: true, end: false });
+    const videoRef = useRef(video);
+    videoRef.current = video;
 
-    const tabListRef = useRef<HTMLDivElement>(null);
-    const tabIndicatorRef = useRef<HTMLSpanElement>(null);
-    const tabRefs = useRef<Record<WorkTab, HTMLButtonElement | null>>({
-        dev: null,
-        media: null,
-    });
+    useGSAP(() => root.current && revealOnScroll(root.current), { scope: root });
 
-    const previewRef = useRef<HTMLDivElement>(null);
-    const targetPos = useRef({ x: 0, y: 0 });
-    const currentPos = useRef({ x: 0, y: 0 });
-    const currentAngle = useRef(0);
-    const isHoveringRef = useRef(false);
-    const preloadedRef = useRef(false);
-    const rafIdRef = useRef(0);
+    const byId = (id: string) => dev.find((p) => p.id === id);
+    const skyro = byId("skyro");
+    const dristy = byId("dristy-marketplace");
+    const odia = byId("odia-iamsoubh");
+    const solaris = byId("1") ?? dev.find((p) => p.title === "Solaris");
+    const items = tab === "dev" ? dev : media;
 
-    const syncTabIndicator = useCallback(() => {
-        const list = tabListRef.current;
-        const indicator = tabIndicatorRef.current;
-        const activeEl = tabRefs.current[activeTab];
-        if (!list || !indicator || !activeEl || list.clientWidth === 0) return;
+    const openDrawer = (p: Project, e: React.MouseEvent<HTMLElement>) => {
+        openerRef.current = e.currentTarget;
+        setSel(p);
+        setDrawerOpen(true);
+    };
+    const closeDrawer = useCallback(() => setDrawerOpen(false), []);
 
-        const scaleX = activeEl.offsetWidth / list.clientWidth;
-        indicator.style.transform = `translate3d(${activeEl.offsetLeft}px, 0, 0) scaleX(${scaleX.toFixed(4)})`;
-    }, [activeTab]);
-
+    // Drawer: lock scroll, focus the close button, trap Tab, Esc closes (unless the video player is on top).
     useEffect(() => {
-        syncTabIndicator();
-        const list = tabListRef.current;
-        if (!list || typeof ResizeObserver === "undefined") {
-            window.addEventListener("resize", syncTabIndicator);
-            return () => window.removeEventListener("resize", syncTabIndicator);
-        }
-        const ro = new ResizeObserver(syncTabIndicator);
-        ro.observe(list);
-        window.addEventListener("resize", syncTabIndicator);
-        return () => {
-            ro.disconnect();
-            window.removeEventListener("resize", syncTabIndicator);
-        };
-    }, [syncTabIndicator]);
-
-    const stopPreviewRaf = useCallback(() => {
-        if (rafIdRef.current) {
-            cancelAnimationFrame(rafIdRef.current);
-            rafIdRef.current = 0;
-        }
-        if (previewRef.current) {
-            previewRef.current.style.willChange = "";
-        }
-    }, []);
-
-    const wakePreviewRaf = useCallback(() => {
-        if (rafIdRef.current || !canPreview) return;
-
-        const tick = () => {
-            rafIdRef.current = 0;
-            const node = previewRef.current;
-            if (!node) return;
-
-            const cur = currentPos.current;
-            const tgt = targetPos.current;
-            const prevX = cur.x;
-
-            cur.x += (tgt.x - cur.x) * LERP_FACTOR;
-            cur.y += (tgt.y - cur.y) * LERP_FACTOR;
-
-            const vx = cur.x - prevX;
-            const targetAngle = isHoveringRef.current
-                ? Math.max(-6, Math.min(6, vx * 0.45))
-                : 0;
-            currentAngle.current += (targetAngle - currentAngle.current) * 0.18;
-
-            const settled =
-                Math.abs(tgt.x - cur.x) < 0.1 &&
-                Math.abs(tgt.y - cur.y) < 0.1 &&
-                Math.abs(currentAngle.current) < 0.05;
-
-            if (settled) {
-                cur.x = tgt.x;
-                cur.y = tgt.y;
-                currentAngle.current = 0;
-                node.style.transform = `translate3d(${cur.x.toFixed(1)}px, ${cur.y.toFixed(1)}px, 0) rotate(0deg)`;
-                node.style.willChange = "";
+        if (!drawerOpen) return;
+        lenis?.stop();
+        const prevOverflow = document.body.style.overflow;
+        document.body.style.overflow = "hidden";
+        closeRef.current?.focus();
+        const el = drawerRef.current;
+        const onKey = (e: KeyboardEvent) => {
+            if (e.key === "Escape" && !videoRef.current) {
+                closeDrawer();
                 return;
             }
-
-            node.style.willChange = "transform";
-            node.style.transform = `translate3d(${cur.x.toFixed(1)}px, ${cur.y.toFixed(1)}px, 0) rotate(${currentAngle.current.toFixed(2)}deg)`;
-            rafIdRef.current = requestAnimationFrame(tick);
+            if (e.key !== "Tab" || !el || videoRef.current) return;
+            const f = Array.from(el.querySelectorAll<HTMLElement>(FOCUSABLE));
+            if (f.length === 0) return;
+            const a = document.activeElement as HTMLElement | null;
+            if (e.shiftKey && a === f[0]) {
+                e.preventDefault();
+                f[f.length - 1].focus();
+            } else if (!e.shiftKey && a === f[f.length - 1]) {
+                e.preventDefault();
+                f[0].focus();
+            }
         };
+        window.addEventListener("keydown", onKey);
+        return () => {
+            window.removeEventListener("keydown", onKey);
+            document.body.style.overflow = prevOverflow;
+            lenis?.start();
+            openerRef.current?.focus?.();
+        };
+    }, [drawerOpen, lenis, closeDrawer]);
 
-        rafIdRef.current = requestAnimationFrame(tick);
-    }, [canPreview]);
+    const syncEdge = useCallback(() => {
+        const el = strip.current;
+        if (!el) return;
+        setEdge({ start: el.scrollLeft <= 2, end: el.scrollLeft + el.clientWidth >= el.scrollWidth - 2 });
+    }, []);
 
     useEffect(() => {
-        const sync = () => {
-            const allowed = finePointer() && !prefersReducedMotion();
-            setCanPreview(allowed);
-            if (!allowed) {
-                isHoveringRef.current = false;
-                setHoveredIndex(null);
-                stopPreviewRaf();
-            }
-        };
-
-        sync();
-        const unsubscribe = subscribeMotionPreferences(sync);
+        const el = strip.current;
+        if (!el) return;
+        el.scrollTo({ left: 0 });
+        syncEdge();
+        el.addEventListener("scroll", syncEdge, { passive: true });
+        window.addEventListener("resize", syncEdge);
         return () => {
-            unsubscribe();
-            stopPreviewRaf();
+            el.removeEventListener("scroll", syncEdge);
+            window.removeEventListener("resize", syncEdge);
         };
-    }, [stopPreviewRaf]);
+    }, [tab, syncEdge, items.length]);
 
-    const preloadPreviewImages = useCallback(() => {
-        if (preloadedRef.current) return;
-        preloadedRef.current = true;
-        setHasHoveredTable(true);
-        for (const project of devProjects) {
-            const src = project.image?.trim();
-            if (src && typeof window !== "undefined") {
-                const img = new window.Image();
-                img.src = src;
-            }
-        }
-    }, [devProjects]);
-
-    const tabs: Array<{ id: WorkTab; label: string }> = [
-        { id: "dev", label: "Web builds" },
-        { id: "media", label: "Video archive" },
-    ];
-
-    const selectTab = (id: WorkTab) => {
-        if (id !== activeTab) {
-            setHasSwitchedTab(true);
-        }
-        setActiveTab(id);
-        isHoveringRef.current = false;
-        setHoveredIndex(null);
+    const nudge = (dir: 1 | -1) => {
+        const el = strip.current;
+        if (!el) return;
+        const card = el.querySelector<HTMLElement>("li");
+        const step = (card?.offsetWidth ?? 320) + 16;
+        el.scrollBy({ left: dir * step, behavior: prefersReducedMotion() ? "auto" : "smooth" });
     };
 
-    const handleTabKeyDown = (
-        e: React.KeyboardEvent<HTMLButtonElement>,
-        currentIndex: number
-    ) => {
-        let nextIndex: number | null = null;
-        if (e.key === "ArrowRight" || e.key === "ArrowDown") {
-            nextIndex = (currentIndex + 1) % tabs.length;
-        } else if (e.key === "ArrowLeft" || e.key === "ArrowUp") {
-            nextIndex = (currentIndex - 1 + tabs.length) % tabs.length;
-        } else if (e.key === "Home") {
-            nextIndex = 0;
-        } else if (e.key === "End") {
-            nextIndex = tabs.length - 1;
-        }
-
-        if (nextIndex === null) return;
+    const onTabKey = (e: React.KeyboardEvent, i: number) => {
+        const next = e.key === "ArrowRight" ? (i + 1) % 2 : e.key === "ArrowLeft" ? (i + 1) % 2 : e.key === "Home" ? 0 : e.key === "End" ? 1 : -1;
+        if (next < 0) return;
         e.preventDefault();
-        const nextTab = tabs[nextIndex].id;
-        selectTab(nextTab);
-        tabRefs.current[nextTab]?.focus();
+        setTab(TABS[next].id);
+        tabRefs.current[TABS[next].id]?.focus();
     };
 
-    const handleRowMouseEnter = (
-        index: number,
-        e: React.MouseEvent<HTMLLIElement>
-    ) => {
-        if (!canPreview) return;
-        preloadPreviewImages();
+    const alsoWith = clients
+        .filter((c) => !["Skyro Private Limited", "odia.iamsoubh.com", "Dristy Marketplace"].includes(c.name))
+        .map((c) => c.name);
 
-        const next = clampPreviewPosition(e.clientX, e.clientY);
-        targetPos.current = next;
+    const detailBtn =
+        "inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-current px-4 font-mono text-[12px] uppercase tracking-[0.08em] transition-colors duration-200";
 
-        const wasOpen = isHoveringRef.current;
-        if (!wasOpen) {
-            currentPos.current = { ...next };
-            currentAngle.current = 0;
-            if (previewRef.current) {
-                previewRef.current.style.transform = `translate3d(${next.x.toFixed(1)}px, ${next.y.toFixed(1)}px, 0) rotate(0deg)`;
-            }
-        }
-
-        isHoveringRef.current = true;
-        setAnimateStrip(wasOpen);
-        setStripIndex(index);
-        setHoveredIndex(index);
-        wakePreviewRaf();
-    };
-
-    const handleRowMouseMove = (e: React.MouseEvent<HTMLLIElement>) => {
-        if (!canPreview) return;
-        targetPos.current = clampPreviewPosition(e.clientX, e.clientY);
-        wakePreviewRaf();
-    };
-
-    const handleListMouseLeave = () => {
-        isHoveringRef.current = false;
-        setHoveredIndex(null);
-    };
+    const selEmbed = sel && (sel.link || sel.video_url) ? parseEmbed((sel.link || sel.video_url) as string) : null;
+    const selLinks = sel ? linksOf(sel) : [];
+    const selStack = sel ? sel.tech_stack ?? sel.tags ?? [] : [];
 
     return (
-        <section
-            id="work"
-            aria-labelledby="work-heading"
-            className="bg-bg text-fg"
-        >
-            <div className="swiss-container py-16 sm:py-24 lg:py-32">
-                <SectionRail index="01" label="Work">
-                    <div id="work-heading">
-                        <SplitText
-                            tag="h2"
-                            text="Selected *work*"
-                            textAlign="left"
-                            splitType="lines"
-                            mask
-                            from={{ yPercent: 105 }}
-                            to={{ yPercent: 0 }}
-                            duration={0.6}
-                            delay={60}
-                            timelineDelay={0.35}
-                            ease="swissOut"
-                            threshold={0.2}
-                            rootMargin="-40px"
-                            className="font-display text-h2 tracking-[-0.02em] leading-[0.92] text-fg block w-full"
-                        />
+        <section id="work" ref={root} aria-labelledby="work-heading" className="py-16 sm:py-20 lg:py-28">
+            <div className="mx-auto w-full max-w-[2400px] px-4 sm:px-6 lg:px-10">
+                {/* Header band */}
+                <div
+                    data-ground="ink"
+                    className="relative grid overflow-hidden rounded-[28px] border border-white/10 bg-ink p-6 text-snow sm:p-8 lg:min-h-[380px] lg:grid-cols-12 lg:p-12"
+                >
+                    <div className="relative z-10 flex min-w-0 flex-col justify-between gap-10 lg:col-span-7">
+                        <SectionTitle id="work-heading" text="Systems & Shipped Proof" className="max-w-[14ch] !text-[clamp(2.25rem,6vw,5rem)] leading-[0.98]" />
+                        <p className="m-0 max-w-[36ch] font-sans text-[16px] leading-[1.55] text-snow/80">
+                            Websites, billing and platforms built for real businesses. Open any card for the brief, stack and links.
+                        </p>
                     </div>
-                    <p className="lede">
-                        Client websites, online stores and web apps, plus an archive of video edits.
-                    </p>
-                </SectionRail>
-
-                <div className="mt-10 sm:mt-12">
-                    <div
-                        ref={tabListRef}
-                        role="tablist"
-                        aria-label="Work categories"
-                        className="relative flex items-center gap-6 border-b border-hair"
+                    <span
+                        aria-hidden="true"
+                        className="pointer-events-none mt-6 block select-none text-right font-index text-[clamp(9rem,30vw,24rem)] leading-[0.78] text-lime tabular-nums lg:absolute lg:-bottom-[0.06em] lg:-right-[0.07em] lg:mt-0 lg:text-[clamp(14rem,24vw,24rem)]"
                     >
-                        {tabs.map((tab, index) => {
-                            const isActive = activeTab === tab.id;
+                        01
+                    </span>
+                </div>
+
+                {/* Proof bento */}
+                <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-12 lg:gap-5">
+                    {skyro ? (
+                        <article
+                            data-reveal="clip"
+                            data-ground="ink"
+                            className="tile flex min-w-0 flex-col justify-between gap-8 rounded-[28px] border border-white/10 bg-ink p-6 text-snow sm:p-8 lg:col-span-5"
+                        >
+                            <div className="relative h-24 w-40">
+                                <Image src={LOGO_IMAGES.skyro} alt="Skyro Private Limited logo" fill sizes="160px" className="object-contain object-left" />
+                            </div>
+                            <div>
+                                <h3 className="m-0 font-display text-[1.75rem] font-semibold leading-tight">{skyro.title}</h3>
+                                <p className="mb-0 mt-3 max-w-[44ch] font-sans text-[15px] leading-[1.6] text-snow/75">{skyro.type}</p>
+                                <button
+                                    type="button"
+                                    onClick={(e) => openDrawer(skyro, e)}
+                                    className={`${detailBtn} mt-6 text-snow fine:hover:bg-lime fine:hover:text-ink`}
+                                >
+                                    Read the brief <span aria-hidden="true" className="nudge-arrow">→</span>
+                                </button>
+                            </div>
+                        </article>
+                    ) : null}
+
+                    {dristy ? (
+                        <article
+                            data-reveal
+                            className="tile zoom-hover flex min-w-0 flex-col overflow-hidden rounded-[28px] border border-hair bg-surface lg:col-span-7"
+                        >
+                            {imageOf(dristy) ? (
+                                <div className="zoom-img relative aspect-[16/8] w-full overflow-hidden border-b border-hair bg-surface-2">
+                                    <Image
+                                        src={imageOf(dristy)}
+                                        alt="Dristy Marketplace home page"
+                                        fill
+                                        sizes="(min-width: 1024px) 58vw, 100vw"
+                                        className="object-cover object-top"
+                                    />
+                                </div>
+                            ) : null}
+                            <div className="flex flex-1 flex-col gap-5 p-6 sm:p-8 md:flex-row md:items-end md:justify-between">
+                                <div className="min-w-0">
+                                    <h3 className="m-0 font-display text-[1.75rem] font-semibold leading-tight text-fg">{dristy.title}</h3>
+                                    <p className="mb-0 mt-3 max-w-[48ch] font-sans text-[15px] leading-[1.6] text-muted">{dristy.description}</p>
+                                </div>
+                                <div className="flex shrink-0 flex-wrap gap-2">
+                                    {dristy.live_url ? (
+                                        <a
+                                            href={dristy.live_url}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            className={`${detailBtn} bg-fg text-bg no-underline fine:hover:bg-lime fine:hover:text-ink`}
+                                        >
+                                            {host(dristy.live_url)} <span aria-hidden="true">↗</span>
+                                        </a>
+                                    ) : null}
+                                    <button type="button" onClick={(e) => openDrawer(dristy, e)} className={`${detailBtn} text-fg fine:hover:bg-surface-2`}>
+                                        Details
+                                    </button>
+                                </div>
+                            </div>
+                        </article>
+                    ) : null}
+
+                    {odia || solaris ? (
+                        <article
+                            data-reveal="clip"
+                            data-ground="paper"
+                            className="tile grid min-w-0 gap-6 rounded-[28px] bg-sage p-6 text-ink sm:grid-cols-2 sm:p-8 lg:col-span-6"
+                        >
+                            {[odia, solaris].filter((p): p is Project => Boolean(p)).map((p) => (
+                                <div key={p.id} className="flex min-w-0 flex-col">
+                                    <h3 className="m-0 font-display text-[1.5rem] font-semibold leading-tight [overflow-wrap:anywhere]">{p.title}</h3>
+                                    <p className="m-0 mt-1 font-sans text-[14px] leading-snug text-ink/80">{p.type}</p>
+                                    {p.tech_stack?.length ? (
+                                        <ul className="m-0 mt-3 flex list-none flex-wrap gap-1.5 p-0">
+                                            {p.tech_stack.map((t) => (
+                                                <li key={t} className="rounded-full border border-ink/40 px-2.5 py-1 font-mono text-[12px] uppercase tracking-[0.04em]">
+                                                    {t}
+                                                </li>
+                                            ))}
+                                        </ul>
+                                    ) : null}
+                                    <div className="mt-auto flex flex-wrap gap-2 pt-5">
+                                        {p.live_url ? (
+                                            <a
+                                                href={p.live_url}
+                                                target="_blank"
+                                                rel="noopener noreferrer"
+                                                className={`${detailBtn} bg-ink text-snow no-underline fine:hover:bg-ink-2`}
+                                            >
+                                                Open site <span aria-hidden="true">↗</span>
+                                            </a>
+                                        ) : null}
+                                        <button type="button" onClick={(e) => openDrawer(p, e)} className={`${detailBtn} text-ink fine:hover:bg-ink fine:hover:text-snow`}>
+                                            Details
+                                        </button>
+                                    </div>
+                                </div>
+                            ))}
+                        </article>
+                    ) : null}
+
+                    <div
+                        data-reveal
+                        data-ground="paper"
+                        className="tile flex min-h-[180px] min-w-0 flex-col justify-between rounded-[28px] bg-paper p-6 text-ink lg:col-span-3"
+                    >
+                        <p className="m-0 font-index text-[4rem] leading-none tabular-nums">
+                            <CountUp to={15} suffix="+" />
+                        </p>
+                        <p className="m-0 font-mono text-[12px] uppercase tracking-[0.08em]">Clients served</p>
+                    </div>
+                    <div
+                        data-reveal
+                        data-ground="ink"
+                        className="tile flex min-h-[180px] min-w-0 flex-col justify-between rounded-[28px] border border-white/10 bg-ink-2 p-6 text-snow lg:col-span-3"
+                    >
+                        <p className="m-0 font-index text-[2.5rem] leading-none">WEB / AND / WIN</p>
+                        <p className="m-0 font-mono text-[12px] uppercase tracking-[0.08em] text-snow/70">Custom builds on three platforms</p>
+                    </div>
+                </div>
+
+                {alsoWith.length > 0 ? (
+                    <p data-reveal className="mb-0 mt-6 font-sans text-[14px] leading-relaxed text-muted">
+                        Also worked with: {alsoWith.join(" · ")}
+                    </p>
+                ) : null}
+
+                {/* Noir strip */}
+                <div className="mt-16 flex flex-wrap items-center justify-between gap-4 border-t border-hair pt-6">
+                    <div role="tablist" aria-label="Project type" className="flex flex-wrap gap-2">
+                        {TABS.map((t, i) => {
+                            const active = tab === t.id;
                             return (
                                 <button
-                                    key={tab.id}
+                                    key={t.id}
                                     ref={(el) => {
-                                        tabRefs.current[tab.id] = el;
+                                        tabRefs.current[t.id] = el;
                                     }}
                                     type="button"
                                     role="tab"
-                                    id={`work-tab-${tab.id}`}
-                                    aria-selected={isActive}
-                                    aria-controls={`work-panel-${tab.id}`}
-                                    tabIndex={isActive ? 0 : -1}
-                                    onClick={() => selectTab(tab.id)}
-                                    onKeyDown={(e) => handleTabKeyDown(e, index)}
-                                    className={`inline-flex min-h-[44px] items-center gap-2 border-0 bg-transparent px-0 py-2 font-sans text-[15px] font-medium transition-colors duration-150 ${
-                                        isActive
-                                            ? "text-fg"
-                                            : "text-muted hover:text-fg"
+                                    id={`work-tab-${t.id}`}
+                                    aria-selected={active}
+                                    aria-controls="work-strip-panel"
+                                    tabIndex={active ? 0 : -1}
+                                    onClick={() => setTab(t.id)}
+                                    onKeyDown={(e) => onTabKey(e, i)}
+                                    className={`inline-flex min-h-[44px] items-center rounded-full border px-5 font-sans text-[14px] font-semibold transition-colors duration-200 ${
+                                        active ? "border-fg bg-fg text-bg" : "border-hair text-muted fine:hover:border-rule fine:hover:text-fg"
                                     }`}
                                 >
-                                    {isActive ? (
-                                        <span
-                                            aria-hidden="true"
-                                            className="inline-block h-2 w-2 shrink-0 bg-accent"
-                                        />
-                                    ) : null}
-                                    <span>{tab.label}</span>
+                                    {t.label}
                                 </button>
                             );
                         })}
-                        <span
-                            ref={tabIndicatorRef}
-                            aria-hidden="true"
-                            className="pointer-events-none absolute bottom-0 left-0 h-[2px] w-full origin-left bg-accent"
-                            style={{
-                                transform: "translate3d(0, 0, 0) scaleX(0)",
-                                transition: "transform 240ms var(--ease-out)",
-                            }}
-                        />
                     </div>
-
-                    {/* WEB BUILDS PANEL */}
-                    <div
-                        role="tabpanel"
-                        id="work-panel-dev"
-                        aria-labelledby="work-tab-dev"
-                        hidden={activeTab !== "dev"}
-                        className={`mt-8 ${hasSwitchedTab ? "tab-panel-fade" : ""}`.trim()}
-                    >
-                        {devProjects.length === 0 ? (
-                            <p className="border-y border-hair py-8 font-sans text-[15px] text-muted">
-                                No web builds listed yet.
-                            </p>
-                        ) : (
-                            <div>
-                                <div
-                                    aria-hidden="true"
-                                    className="hidden md:grid md:grid-cols-[4rem_minmax(0,1.2fr)_minmax(0,1.2fr)_minmax(0,1fr)_5.5rem] items-center gap-x-4 border-b border-rule pb-3 font-mono text-[12px] uppercase tracking-[0.02em] text-muted"
-                                >
-                                    <span>No</span>
-                                    <span>Project</span>
-                                    <span>Type</span>
-                                    <span>Stack</span>
-                                    <span className="text-right">Link</span>
-                                </div>
-
-                                <ul
-                                    onMouseEnter={preloadPreviewImages}
-                                    onMouseLeave={handleListMouseLeave}
-                                    className="m-0 list-none divide-y divide-hair border-b border-hair p-0"
-                                >
-                                    {devProjects.map((project, index) => {
-                                        const rowKey = `${project.id}-${index}`;
-                                        const panelId = `work-panel-row-${rowKey}`;
-                                        const isExpanded = expandedKey === rowKey;
-                                        const numberLabel = String(index + 1).padStart(2, "0");
-                                        const typeLabel =
-                                            project.type ||
-                                            project.tags?.[0] ||
-                                            "Web build";
-                                        const stackList = project.tech_stack ?? [];
-                                        const stackSummary =
-                                            stackList.length > 0
-                                                ? stackList.slice(0, 3).join(", ")
-                                                : "-";
-                                        const primaryLink = getPrimaryLink(project);
-                                        const allLinks = getAllDevLinks(project);
-                                        const linkStaggerIndex = stackList.length > 0 ? 2 : 1;
-
-                                        return (
-                                            <li
-                                                key={rowKey}
-                                                onMouseEnter={(e) =>
-                                                    handleRowMouseEnter(index, e)
-                                                }
-                                                onMouseMove={handleRowMouseMove}
-                                                className="min-w-0"
-                                            >
-                                                <div className="work-row grid grid-cols-[minmax(0,1fr)_auto] md:grid-cols-[minmax(0,1fr)_5.5rem] items-stretch gap-x-4">
-                                                    <button
-                                                        type="button"
-                                                        aria-expanded={isExpanded}
-                                                        aria-controls={panelId}
-                                                        onClick={() =>
-                                                            setExpandedKey((prev) =>
-                                                                prev === rowKey ? null : rowKey
-                                                            )
-                                                        }
-                                                        className="grid w-full min-h-[56px] grid-cols-[3rem_minmax(0,1fr)] md:grid-cols-[4rem_minmax(0,1.2fr)_minmax(0,1.2fr)_minmax(0,1fr)] items-baseline gap-x-4 gap-y-1 border-0 bg-transparent p-0 py-4 text-left text-fg"
-                                                    >
-                                                        <span className="work-row-index inline-grid items-center font-mono text-[12px] sm:text-[13px] tracking-[0.02em] text-muted tabular-nums">
-                                                            <span
-                                                                aria-hidden="true"
-                                                                className={`work-row-square col-start-1 row-start-1 inline-block h-2 w-2 shrink-0 bg-accent ${
-                                                                    isExpanded
-                                                                        ? "opacity-100 scale-100"
-                                                                        : "opacity-0 scale-75"
-                                                                }`}
-                                                            />
-                                                            <span
-                                                                data-expanded={
-                                                                    isExpanded ? "true" : "false"
-                                                                }
-                                                                className={`work-row-num col-start-1 row-start-1 ${
-                                                                    isExpanded
-                                                                        ? "pl-4 text-fg font-medium"
-                                                                        : ""
-                                                                }`}
-                                                            >
-                                                                {numberLabel}
-                                                            </span>
-                                                        </span>
-
-                                                        <span className="work-row-title font-sans text-[16px] sm:text-[18px] font-medium leading-[1.3] text-fg min-w-0 [overflow-wrap:anywhere]">
-                                                            {project.title}
-                                                        </span>
-
-                                                        <span className="col-start-2 md:col-start-auto font-sans text-[14px] sm:text-[15px] leading-[1.4] text-muted min-w-0 [overflow-wrap:anywhere]">
-                                                            {typeLabel}
-                                                        </span>
-
-                                                        <span className="hidden md:block font-mono text-[12px] tracking-[0.02em] text-muted min-w-0 [overflow-wrap:anywhere]">
-                                                            {stackSummary}
-                                                        </span>
-                                                    </button>
-
-                                                    <div className="flex min-h-[56px] items-center justify-end">
-                                                        {primaryLink ? (
-                                                            <a
-                                                                href={primaryLink.url}
-                                                                target="_blank"
-                                                                rel="noopener noreferrer"
-                                                                aria-label={`${project.title} (${primaryLink.label}, opens in new tab)`}
-                                                                className="btn-link min-h-[44px] px-1 font-mono text-[12px] sm:text-[13px] whitespace-nowrap"
-                                                            >
-                                                                <span className="link-underline">
-                                                                    {primaryLink.label}
-                                                                </span>
-                                                                <span
-                                                                    aria-hidden="true"
-                                                                    className="ext-arrow"
-                                                                >
-                                                                    ↗
-                                                                </span>
-                                                            </a>
-                                                        ) : (
-                                                            <span
-                                                                aria-hidden="true"
-                                                                className="px-1 font-mono text-[12px] text-muted"
-                                                            >
-                                                                -
-                                                            </span>
-                                                        )}
-                                                    </div>
-                                                </div>
-
-                                                <div
-                                                    id={panelId}
-                                                    className="accordion-panel"
-                                                    data-open={isExpanded}
-                                                >
-                                                    <div
-                                                        className={`accordion-inner ${
-                                                            isExpanded ? "visible" : "invisible"
-                                                        }`}
-                                                        aria-hidden={!isExpanded}
-                                                    >
-                                                        <div className="grid grid-cols-1 gap-6 pb-6 pt-2 md:grid-cols-12 md:pl-[calc(4rem+16px)]">
-                                                            <div className="min-w-0 md:col-span-8 flex flex-col gap-4">
-                                                                <p
-                                                                    style={
-                                                                        {
-                                                                            "--stagger-i": 0,
-                                                                        } as CSSProperties
-                                                                    }
-                                                                    className="accordion-stagger m-0 max-w-[60ch] font-sans text-[15px] sm:text-[16px] leading-[1.55] text-fg [overflow-wrap:anywhere]"
-                                                                >
-                                                                    {project.description}
-                                                                </p>
-
-                                                                {stackList.length > 0 ? (
-                                                                    <ul
-                                                                        style={
-                                                                            {
-                                                                                "--stagger-i": 1,
-                                                                            } as CSSProperties
-                                                                        }
-                                                                        className="accordion-stagger m-0 flex list-none flex-wrap gap-2 p-0"
-                                                                    >
-                                                                        {stackList.map((tech) => (
-                                                                            <li
-                                                                                key={tech}
-                                                                                className="rounded-[8px] border border-hair bg-surface px-2.5 py-1 font-mono text-[12px] tracking-[0.02em] text-fg"
-                                                                            >
-                                                                                {tech}
-                                                                            </li>
-                                                                        ))}
-                                                                    </ul>
-                                                                ) : null}
-
-                                                                {allLinks.length > 0 ? (
-                                                                    <div
-                                                                        style={
-                                                                            {
-                                                                                "--stagger-i":
-                                                                                    linkStaggerIndex,
-                                                                            } as CSSProperties
-                                                                        }
-                                                                        className="accordion-stagger flex flex-wrap gap-5 pt-1"
-                                                                    >
-                                                                        {allLinks.map((item) => (
-                                                                            <a
-                                                                                key={item.url}
-                                                                                href={item.url}
-                                                                                target="_blank"
-                                                                                rel="noopener noreferrer"
-                                                                                tabIndex={
-                                                                                    isExpanded
-                                                                                        ? 0
-                                                                                        : -1
-                                                                                }
-                                                                                className="btn-link font-mono text-[13px]"
-                                                                            >
-                                                                                <span className="link-underline">
-                                                                                    {item.label}
-                                                                                </span>
-                                                                                <span
-                                                                                    aria-hidden="true"
-                                                                                    className="ext-arrow"
-                                                                                >
-                                                                                    ↗
-                                                                                </span>
-                                                                            </a>
-                                                                        ))}
-                                                                    </div>
-                                                                ) : null}
-                                                            </div>
-
-                                                            {project.image ? (
-                                                                <div className="md:col-span-4 md:hidden">
-                                                                    <div className="max-w-[320px] border border-rule bg-surface-2">
-                                                                        <Image
-                                                                            src={project.image}
-                                                                            alt={project.title}
-                                                                            width={320}
-                                                                            height={200}
-                                                                            unoptimized={
-                                                                                !project.image.startsWith(
-                                                                                    "/"
-                                                                                )
-                                                                            }
-                                                                            className="block aspect-[16/10] h-auto w-full object-cover"
-                                                                        />
-                                                                    </div>
-                                                                </div>
-                                                            ) : null}
-                                                        </div>
-                                                    </div>
-                                                </div>
-                                            </li>
-                                        );
-                                    })}
-                                </ul>
-                            </div>
-                        )}
+                    <div className="flex gap-2">
+                        <button
+                            type="button"
+                            onClick={() => nudge(-1)}
+                            disabled={edge.start}
+                            aria-label="Scroll projects left"
+                            className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-rule text-fg transition-colors duration-200 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40 fine:hover:bg-surface-2"
+                        >
+                            <span aria-hidden="true">←</span>
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => nudge(1)}
+                            disabled={edge.end}
+                            aria-label="Scroll projects right"
+                            className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-rule text-fg transition-colors duration-200 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40 fine:hover:bg-surface-2"
+                        >
+                            <span aria-hidden="true">→</span>
+                        </button>
                     </div>
+                </div>
 
-                    {/* VIDEO ARCHIVE PANEL */}
-                    <div
-                        role="tabpanel"
-                        id="work-panel-media"
-                        aria-labelledby="work-tab-media"
-                        hidden={activeTab !== "media"}
-                        className={`mt-8 ${hasSwitchedTab ? "tab-panel-fade" : ""}`.trim()}
-                    >
-                        {mediaProjects.length === 0 ? (
-                            <p className="border-y border-hair py-8 font-sans text-[15px] text-muted">
-                                No videos listed yet.
-                            </p>
-                        ) : (
-                            <ul className="m-0 grid list-none grid-cols-1 gap-6 p-0 sm:grid-cols-2">
-                                {mediaProjects.map((project, index) => {
-                                    const cardKey = `${project.id}-${index}`;
-                                    const imgSrc = project.image || project.thumbnail;
-                                    const showFallback = !imgSrc || Boolean(brokenMedia[cardKey]);
-                                    const mediaUrl = project.link || project.video_url || "";
-                                    const embed = mediaUrl ? parseEmbed(mediaUrl) : null;
-
-                                    return (
-                                        <li
-                                            key={cardKey}
-                                            className="media-card flex min-w-0 flex-col border border-rule bg-surface"
+                <div role="tabpanel" id="work-strip-panel" aria-labelledby={`work-tab-${tab}`} className="mt-6">
+                    {items.length === 0 ? (
+                        <p className="m-0 rounded-[20px] border border-dashed border-hair p-8 font-sans text-[15px] text-muted">
+                            Nothing listed in this archive yet.
+                        </p>
+                    ) : (
+                        <ul
+                            ref={strip}
+                            tabIndex={0}
+                            aria-label={`${tab === "dev" ? "Web and systems" : "Video and media"} projects, scroll sideways`}
+                            className="no-scrollbar -mx-4 m-0 flex snap-x snap-mandatory list-none gap-4 overflow-x-auto scroll-pl-4 px-4 pb-2 sm:-mx-6 sm:scroll-pl-6 sm:px-6 lg:-mx-10 lg:scroll-pl-10 lg:px-10"
+                        >
+                            {items.map((p, i) => {
+                                const key = `${tab}-${p.id}-${i}`;
+                                const src = imageOf(p);
+                                const logo = Boolean(LOGO_IMAGES[p.id]) && !p.image;
+                                const fallback = !src || broken[key];
+                                return (
+                                    <li key={key} className="w-[78vw] shrink-0 snap-start sm:w-[320px] lg:w-[340px]">
+                                        <button
+                                            type="button"
+                                            onClick={(e) => openDrawer(p, e)}
+                                            aria-haspopup="dialog"
+                                            aria-label={`${p.title}, open details`}
+                                            data-ground="ink"
+                                            className="tile tile-hover zoom-hover flex aspect-[4/5] w-full flex-col overflow-hidden rounded-[24px] border border-white/10 bg-ink text-left text-snow"
                                         >
-                                            <div className="aspect-[16/9] w-full overflow-hidden border-b border-hair bg-surface-2">
-                                                {showFallback ? (
-                                                    <div className="flex h-full w-full items-center justify-center p-6 text-center">
-                                                        <span className="font-display text-[1.25rem] uppercase tracking-[-0.02em] text-fg">
-                                                            {project.title}
-                                                        </span>
-                                                    </div>
+                                            <span className="zoom-img relative block flex-1 overflow-hidden bg-ink-2">
+                                                {fallback ? (
+                                                    <span className="flex h-full w-full items-center justify-center p-6 text-center font-display text-[1.5rem] font-semibold">
+                                                        {p.title}
+                                                    </span>
                                                 ) : (
                                                     <Image
-                                                        src={imgSrc}
-                                                        alt={project.title}
-                                                        width={800}
-                                                        height={450}
-                                                        unoptimized={!imgSrc.startsWith("/")}
-                                                        onError={() =>
-                                                            setBrokenMedia((prev) => ({
-                                                                ...prev,
-                                                                [cardKey]: true,
-                                                            }))
-                                                        }
-                                                        className="media-img block h-full w-full object-cover"
+                                                        src={src}
+                                                        alt={`${p.title} preview`}
+                                                        fill
+                                                        sizes="(min-width: 1024px) 340px, 80vw"
+                                                        unoptimized={!src.startsWith("/")}
+                                                        onError={() => setBroken((b) => ({ ...b, [key]: true }))}
+                                                        className={logo ? "object-contain p-12" : "object-cover object-top"}
                                                     />
                                                 )}
-                                            </div>
-
-                                            <div className="flex flex-1 flex-col gap-3 p-5 sm:p-6">
-                                                {project.tags?.[0] ? (
-                                                    <span className="font-mono text-[12px] uppercase tracking-[0.02em] text-muted">
-                                                        {project.tags[0]}
+                                                <span className="absolute left-3 top-3 rounded-full bg-ink px-3 py-1 font-mono text-[12px] tabular-nums text-snow">
+                                                    {String(i + 1).padStart(2, "0")}
+                                                </span>
+                                            </span>
+                                            <span className="flex flex-col gap-1 border-t border-white/10 p-4">
+                                                <span className="flex items-center justify-between gap-3 font-display text-[1.25rem] font-semibold leading-tight">
+                                                    <span className="min-w-0 [overflow-wrap:anywhere]">{p.title}</span>
+                                                    <span aria-hidden="true" className="nudge-arrow shrink-0 text-lime">
+                                                        ↗
                                                     </span>
-                                                ) : null}
-
-                                                <h3 className="m-0 font-display text-h3 tracking-[-0.02em] text-fg [overflow-wrap:anywhere]">
-                                                    {project.title}
-                                                </h3>
-
-                                                <p className="m-0 font-sans text-[15px] leading-[1.55] text-muted [overflow-wrap:anywhere]">
-                                                    {project.description}
-                                                </p>
-
-                                                {mediaUrl ? (
-                                                    <div className="mt-auto flex flex-wrap items-center gap-4 pt-2">
-                                                        {embed ? (
-                                                            <button
-                                                                type="button"
-                                                                onClick={() =>
-                                                                    setVideo({
-                                                                        url: mediaUrl,
-                                                                        title: project.title,
-                                                                    })
-                                                                }
-                                                                className="btn btn-secondary btn-sm"
-                                                            >
-                                                                <BtnLabel>Play video</BtnLabel>
-                                                            </button>
-                                                        ) : null}
-                                                        <a
-                                                            href={mediaUrl}
-                                                            target="_blank"
-                                                            rel="noopener noreferrer"
-                                                            className="btn-link font-mono text-[12px] sm:text-[13px]"
-                                                        >
-                                                            <span className="link-underline">
-                                                                {getDestinationLabel(mediaUrl)}
-                                                            </span>
-                                                            <span
-                                                                aria-hidden="true"
-                                                                className="ext-arrow"
-                                                            >
-                                                                ↗
-                                                            </span>
-                                                        </a>
-                                                    </div>
-                                                ) : null}
-                                            </div>
-                                        </li>
-                                    );
-                                })}
-                            </ul>
-                        )}
-                    </div>
+                                                </span>
+                                                <span className="font-sans text-[13px] leading-snug text-snow/70">
+                                                    {p.type ?? p.tags?.[0] ?? (tab === "dev" ? "Web build" : "Video")}
+                                                </span>
+                                            </span>
+                                        </button>
+                                    </li>
+                                );
+                            })}
+                        </ul>
+                    )}
                 </div>
             </div>
 
-            {canPreview ? (
-                <div
-                    ref={previewRef}
-                    aria-hidden="true"
-                    className="pointer-events-none fixed left-0 top-0 z-40 h-[225px] w-[360px]"
-                >
-                    <div
-                        data-open={hoveredIndex !== null ? "true" : "false"}
-                        className="work-preview-box h-full w-full overflow-hidden border border-rule bg-surface"
+            {/* Detail drawer */}
+            <div data-open={drawerOpen ? "true" : "false"} onClick={closeDrawer} aria-hidden="true" className="drawer-scrim fixed inset-0 z-[55] bg-ink/70" />
+            <div
+                ref={drawerRef}
+                role="dialog"
+                aria-modal="true"
+                aria-label={sel ? `${sel.title} details` : "Project details"}
+                data-open={drawerOpen ? "true" : "false"}
+                data-lenis-prevent
+                data-ground="ink"
+                className="drawer fixed inset-y-0 right-0 z-[56] flex w-full max-w-[520px] flex-col overflow-y-auto border-l border-white/10 bg-ink p-6 text-snow sm:p-8"
+            >
+                <div className="flex items-start justify-between gap-4">
+                    <p className="m-0 font-mono text-[12px] uppercase tracking-[0.08em] text-snow/70">{sel?.type ?? sel?.tags?.[0] ?? "Project"}</p>
+                    <button
+                        ref={closeRef}
+                        type="button"
+                        onClick={closeDrawer}
+                        aria-label="Close project details"
+                        className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-white/25 text-snow transition-colors duration-200 active:scale-[0.98] fine:hover:bg-white/10"
                     >
-                        <div
-                            style={{
-                                transform: `translate3d(0, -${stripIndex * PREVIEW_H}px, 0)`,
-                                transition: animateStrip
-                                    ? "transform 280ms var(--ease-out)"
-                                    : "none",
-                            }}
-                        >
-                            {devProjects.map((project, index) => {
-                                const imgSrc = project.image?.trim() || "";
-                                const slideKey = `${project.id}-${index}`;
-                                const useTypoCard =
-                                    !imgSrc || Boolean(brokenPreview[slideKey]);
-
-                                return (
-                                    <div
-                                        key={slideKey}
-                                        className="h-[225px] w-[360px] shrink-0 overflow-hidden"
-                                    >
-                                        {useTypoCard ? (
-                                            <div className="flex h-full w-full flex-col justify-between bg-accent p-6 text-on-accent">
-                                                <span className="font-mono text-[12px] uppercase tracking-[0.02em]">
-                                                    {project.type || "Web build"}
-                                                </span>
-                                                <span className="font-display text-[1.75rem] leading-[0.95] tracking-[-0.02em]">
-                                                    {project.title}
-                                                </span>
-                                            </div>
-                                        ) : hasHoveredTable ? (
-                                            <Image
-                                                src={imgSrc}
-                                                alt=""
-                                                width={PREVIEW_W}
-                                                height={PREVIEW_H}
-                                                unoptimized={!imgSrc.startsWith("/")}
-                                                onError={() =>
-                                                    setBrokenPreview((prev) => ({
-                                                        ...prev,
-                                                        [slideKey]: true,
-                                                    }))
-                                                }
-                                                className="block h-full w-full object-cover"
-                                            />
-                                        ) : null}
-                                    </div>
-                                );
-                            })}
-                        </div>
-                    </div>
+                        <svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
+                            <path d="M5 5l14 14M19 5L5 19" />
+                        </svg>
+                    </button>
                 </div>
-            ) : null}
+                {sel ? (
+                    <>
+                        <h3 className="mb-0 mt-4 font-display text-[2rem] font-semibold leading-tight [overflow-wrap:anywhere]">{sel.title}</h3>
+                        <dl className="m-0 mt-8 flex flex-col gap-7">
+                            <div>
+                                <dt className="font-mono text-[12px] uppercase tracking-[0.08em] text-lime">Brief</dt>
+                                <dd className="m-0 mt-2 font-sans text-[15px] leading-[1.65] text-snow/85">{sel.description || sel.type || "No description yet."}</dd>
+                            </div>
+                            <div>
+                                <dt className="font-mono text-[12px] uppercase tracking-[0.08em] text-lime">Stack</dt>
+                                <dd className="m-0 mt-2">
+                                    {selStack.length > 0 ? (
+                                        <ul className="m-0 flex list-none flex-wrap gap-2 p-0">
+                                            {selStack.map((t) => (
+                                                <li key={t} className="rounded-full border border-white/25 px-3 py-1 font-mono text-[12px] uppercase tracking-[0.04em]">
+                                                    {t}
+                                                </li>
+                                            ))}
+                                        </ul>
+                                    ) : (
+                                        <span className="font-sans text-[15px] text-snow/70">Stack not listed for this project yet.</span>
+                                    )}
+                                </dd>
+                            </div>
+                            <div>
+                                <dt className="font-mono text-[12px] uppercase tracking-[0.08em] text-lime">Links</dt>
+                                <dd className="m-0 mt-2 flex flex-col items-start gap-2">
+                                    {selEmbed ? (
+                                        <button
+                                            type="button"
+                                            onClick={() => setVideo({ url: (sel.link || sel.video_url) as string, title: sel.title })}
+                                            className="inline-flex min-h-[44px] items-center rounded-full bg-lime px-5 font-sans text-[14px] font-semibold text-ink active:scale-[0.98]"
+                                        >
+                                            Play video
+                                        </button>
+                                    ) : null}
+                                    {selLinks.map((l) => (
+                                        <a
+                                            key={l.url}
+                                            href={l.url}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-white/25 px-5 font-sans text-[14px] font-semibold text-snow no-underline transition-colors duration-200 fine:hover:bg-white/10"
+                                        >
+                                            {l.label} <span aria-hidden="true">↗</span>
+                                        </a>
+                                    ))}
+                                    {!selEmbed && selLinks.length === 0 ? (
+                                        <span className="font-sans text-[15px] text-snow/70">No public link yet. Ask in the brief for a walkthrough.</span>
+                                    ) : null}
+                                </dd>
+                            </div>
+                        </dl>
+                    </>
+                ) : null}
+            </div>
 
             {video && parseEmbed(video.url) ? (
-                <VideoDialog
-                    embed={parseEmbed(video.url)!}
-                    title={video.title}
-                    sourceUrl={video.url}
-                    onClose={() => setVideo(null)}
-                />
+                <VideoDialog embed={parseEmbed(video.url)!} title={video.title} sourceUrl={video.url} onClose={() => setVideo(null)} />
             ) : null}
         </section>
     );

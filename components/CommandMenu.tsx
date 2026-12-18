@@ -179,25 +179,11 @@ export default function CommandMenu() {
                 run: () => goToSection("work"),
             },
             {
-                id: "go-clients",
-                label: "Go to Clients",
+                id: "go-packages",
+                label: "Go to Packages",
                 category: "Section",
-                keywords: "clients brands logos people built for",
-                run: () => goToSection("clients"),
-            },
-            {
-                id: "go-services",
-                label: "Go to Services",
-                category: "Section",
-                keywords: "services packages scope landing commerce",
-                run: () => goToSection("services"),
-            },
-            {
-                id: "go-about",
-                label: "Go to About",
-                category: "Section",
-                keywords: "about bio resume github linkedin",
-                run: () => goToSection("about"),
+                keywords: "services packages prices scope landing shopify android windows onboard",
+                run: () => goToSection("packages"),
             },
             {
                 id: "go-experience",
@@ -211,7 +197,7 @@ export default function CommandMenu() {
                 label: "Go to Stack",
                 category: "Section",
                 keywords: "stack kit skills tools camera",
-                run: () => goToSection("stats"),
+                run: () => goToSection("stack"),
             },
             {
                 id: "go-contact",
@@ -459,7 +445,7 @@ export default function CommandMenu() {
                                                 aria-hidden="true"
                                                 className={`inline-block h-2 w-2 shrink-0 ${
                                                     isActive
-                                                        ? "bg-accent"
+                                                        ? "bg-mark"
                                                         : "bg-transparent"
                                                 }`}
                                             />

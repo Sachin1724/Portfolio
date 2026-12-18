@@ -30,3 +30,36 @@ export function openCallRequest(scope?: string): void {
     }
     window.location.href = buildCallRequestMailto(scope);
 }
+
+export interface Brief {
+    packageName: string;
+    price?: string;
+    tier: string;
+    addons: string[];
+    name: string;
+    email: string;
+    phone: string;
+    timeline: string;
+    requirements: string;
+}
+
+/** Prefilled mailto with the whole brief, used when the onboarding API is unavailable. */
+export function buildBriefMailto(b: Brief): string {
+    const lines = [
+        "Hi Sachin,",
+        "",
+        `Package: ${b.packageName || "Not chosen"}${b.price ? ` (from ${b.price})` : ""}`,
+        `Tier: ${b.tier || "Not chosen"}`,
+        `Add-ons: ${b.addons.join(", ") || "None"}`,
+        `Timeline: ${b.timeline || "Not chosen"}`,
+        "",
+        `Name: ${b.name || "-"}`,
+        `Email: ${b.email || "-"}`,
+        `Phone: ${b.phone || "-"}`,
+        "",
+        "Requirements:",
+        b.requirements || "-",
+    ];
+    const subject = `New brief: ${b.packageName || "New project"}`;
+    return `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(lines.join("\n"))}`;
+}

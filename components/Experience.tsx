@@ -1,186 +1,132 @@
 "use client";
 
-import gsap from "gsap";
-import { CustomEase } from "gsap/CustomEase";
+import { useGSAP } from "@gsap/react";
+import { useRef } from "react";
+import { registerSwissMotion, revealOnScroll } from "@/lib/motion";
 import { useContent } from "./ContentProvider";
-import SectionRail from "./SectionRail";
-import SplitText from "./SplitText";
+import Magnetic from "./Magnetic";
+import ScrollFillText from "./ScrollFillText";
+import SectionTitle from "./SectionTitle";
+import Stack from "./Stack";
 
-gsap.registerPlugin(CustomEase);
-CustomEase.create("swissOut", "0.23,1,0.32,1");
+registerSwissMotion();
 
 const HACKATHONS = [
-    { event: "BPUT Hackathon", result: "3rd position" },
-    {
-        event: "PMEC IEEE Edge AI National Level Hackathon",
-        result: "4th position",
-    },
-    { event: "Trident Hackathon", result: "Selected" },
+    { result: "3rd position", event: "BPUT Hackathon" },
+    { result: "Selected", event: "Trident Hackathon" },
+    { result: "4th position", event: "PMEC IEEE Edge AI National Level Hackathon" },
 ];
 
+const ROW = "grid grid-cols-1 gap-2 py-7 md:grid-cols-[150px_minmax(0,1fr)] md:gap-6";
+const DATE = "font-mono text-[12px] uppercase tracking-[0.08em] text-muted tabular-nums";
+
 /**
- * 04 / EXPERIENCE: Ledger of freelance web development, existing experience entries
- * (with monochrome client logos inside the video-editor entry), Education, and Hackathons.
+ * Section 03 (id "experience"): sticky left column, hairline ledger on the right, then the Stack panel (id "stack").
  */
 export default function Experience() {
     const { experience, education } = useContent();
+    const root = useRef<HTMLElement>(null);
+
+    useGSAP(() => root.current && revealOnScroll(root.current), { scope: root });
 
     return (
-        <section
-            id="experience"
-            aria-labelledby="experience-heading"
-            className="bg-bg text-fg"
-        >
-            <div className="swiss-container py-14 sm:py-20 lg:py-28">
-                <SectionRail index="05" label="Experience">
-                    <div id="experience-heading">
-                        <SplitText
-                            tag="h2"
-                            text="Where I've *worked*"
-                            textAlign="left"
-                            splitType="lines"
-                            mask
-                            from={{ yPercent: 105 }}
-                            to={{ yPercent: 0 }}
-                            duration={0.6}
-                            delay={60}
-                            ease="swissOut"
-                            threshold={0.2}
-                            rootMargin="-40px"
-                            className="font-display text-h2 tracking-[-0.02em] leading-[0.92] text-fg block w-full"
-                        />
+        <section id="experience" ref={root} aria-labelledby="experience-heading" className="py-16 sm:py-20 lg:py-28">
+            <div className="mx-auto w-full max-w-[2400px] px-4 sm:px-6 lg:px-10">
+                <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:gap-12">
+                    <div className="min-w-0 lg:col-span-4">
+                        <div className="lg:sticky lg:top-24">
+                            <p aria-hidden="true" className="m-0 font-index text-index leading-[0.9] text-fg tabular-nums">
+                                03
+                            </p>
+                            <div className="mt-4">
+                                <SectionTitle id="experience-heading" text="Builder & Editor" />
+                            </div>
+                            <div className="mt-8">
+                                <Magnetic>
+                                    <a
+                                        href="/assets/Resume_New.pdf"
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="btn btn-primary min-h-[52px] px-7"
+                                    >
+                                        Download Resume (PDF) <span aria-hidden="true">↓</span>
+                                    </a>
+                                </Magnetic>
+                            </div>
+                        </div>
                     </div>
-                    <p className="lede">
-                        Work history, client roles, education and hackathon results.
-                    </p>
-                </SectionRail>
 
-                <div className="swiss-grid mt-10 sm:mt-12">
-                    <div className="swiss-content min-w-0 space-y-12 sm:space-y-14">
-                        {/* WORK LEDGER */}
-                        <div>
-                            <h3 className="m-0 border-b border-rule pb-3 font-mono text-[12px] uppercase tracking-[0.02em] text-muted">
-                                Work
-                            </h3>
-                            <ol className="m-0 list-none divide-y divide-hair border-b border-hair p-0">
-                                <li className="ledger-row -mx-3 grid grid-cols-1 gap-2 px-3 py-6 md:grid-cols-[140px_minmax(0,1fr)] md:gap-6">
-                                    <div className="font-mono text-[12px] sm:text-[13px] tracking-[0.02em] text-muted tabular-nums">
-                                        <span aria-hidden="true">-</span>
-                                    </div>
-                                    <div className="min-w-0">
-                                        <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                                            <h4 className="m-0 font-display text-h3 tracking-[-0.02em] text-fg [overflow-wrap:anywhere]">
-                                                Web developer
-                                            </h4>
-                                            <span className="font-sans text-[15px] text-muted">
-                                                Freelance
-                                            </span>
+                    <div className="min-w-0 lg:col-span-8">
+                        <ScrollFillText
+                            text="I write the code and cut the video. Editing taught me pacing, and pacing shows in how a page loads, reveals and responds."
+                            className="m-0 mb-12 max-w-[26ch] font-display text-[clamp(1.75rem,3.6vw,3rem)] font-semibold leading-[1.12] tracking-[-0.02em] text-fg sm:mb-16"
+                        />
+                        <ol data-reveal className="m-0 list-none divide-y divide-hair border-y border-hair p-0">
+                            <li className={`${ROW} rounded-xl px-0 transition-colors duration-200 fine:hover:bg-surface md:px-3`}>
+                                <p className={`m-0 ${DATE}`}>2023 - Present</p>
+                                <div className="min-w-0">
+                                    <h3 className="m-0 font-display text-h3 font-semibold text-fg">Full-Stack Web &amp; Desktop Developer</h3>
+                                    <p className="m-0 mt-1 font-sans text-[15px] text-muted">Freelance</p>
+                                    <p className="mb-0 mt-3 font-sans text-[15px] leading-[1.6] text-fg">
+                                        Skyro Private Limited (e-commerce site and billing), odia.iamsoubh.com (site and e-commerce pages), Dristy Marketplace (B2B
+                                        quick-commerce) and Solaris (solar panel management system).
+                                    </p>
+                                </div>
+                            </li>
+
+                            {experience.length === 0 ? (
+                                <li className="py-7 font-sans text-[15px] text-muted">No other roles listed yet.</li>
+                            ) : (
+                                experience.map((item) => (
+                                    <li key={`${item.role}-${item.organization}`} className={`${ROW} rounded-xl px-0 transition-colors duration-200 fine:hover:bg-surface md:px-3`}>
+                                        <p className={`m-0 ${DATE}`}>{item.duration}</p>
+                                        <div className="min-w-0">
+                                            <h3 className="m-0 font-display text-h3 font-semibold text-fg [overflow-wrap:anywhere]">{item.role}</h3>
+                                            <p className="m-0 mt-1 font-sans text-[15px] text-muted">{item.organization}</p>
+                                            <ul className="m-0 mt-3 flex list-none flex-col gap-1.5 p-0">
+                                                {item.responsibilities.map((line) => (
+                                                    <li key={line} className="flex gap-3 font-sans text-[15px] leading-[1.6] text-muted">
+                                                        <span aria-hidden="true" className="font-mono">
+                                                            +
+                                                        </span>
+                                                        <span className="[overflow-wrap:anywhere]">{line}</span>
+                                                    </li>
+                                                ))}
+                                            </ul>
                                         </div>
-                                        <p className="m-0 mt-2 font-sans text-[15px] leading-[1.55] text-fg [overflow-wrap:anywhere]">
-                                            Skyro Private Limited, odia.iamsoubh.com, Dristy Marketplace.
-                                        </p>
+                                    </li>
+                                ))
+                            )}
+
+                            {education.map((edu) => (
+                                <li key={edu.degree} className={`${ROW} rounded-xl px-0 transition-colors duration-200 fine:hover:bg-surface md:px-3`}>
+                                    <p className={`m-0 ${DATE}`}>{edu.duration}</p>
+                                    <div className="min-w-0">
+                                        <h3 className="m-0 font-display text-h3 font-semibold text-fg [overflow-wrap:anywhere]">{edu.degree}</h3>
+                                        <p className="m-0 mt-1 font-sans text-[15px] text-muted">{edu.institute}</p>
                                     </div>
                                 </li>
+                            ))}
 
-                                {experience.map((item) => {
-
-                                    return (
-                                        <li
-                                            key={`${item.role}-${item.organization}-${item.duration}`}
-                                            className="ledger-row -mx-3 grid grid-cols-1 gap-2 px-3 py-6 md:grid-cols-[140px_minmax(0,1fr)] md:gap-6"
-                                        >
-                                            <div className="font-mono text-[12px] sm:text-[13px] tracking-[0.02em] text-muted tabular-nums">
-                                                <time>{item.duration}</time>
-                                            </div>
-                                            <div className="min-w-0">
-                                                <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                                                    <h4 className="m-0 font-display text-h3 tracking-[-0.02em] text-fg [overflow-wrap:anywhere]">
-                                                        {item.role}
-                                                    </h4>
-                                                    <span className="font-sans text-[15px] text-muted [overflow-wrap:anywhere]">
-                                                        {item.organization}
-                                                    </span>
-                                                </div>
-
-                                                <ul className="m-0 mt-2.5 list-none space-y-1.5 p-0">
-                                                    {item.responsibilities.map((line) => (
-                                                        <li
-                                                            key={line}
-                                                            className="relative pl-4 font-sans text-[15px] leading-[1.55] text-muted [overflow-wrap:anywhere]"
-                                                        >
-                                                            <span
-                                                                aria-hidden="true"
-                                                                className="absolute left-0 top-0 font-mono text-muted"
-                                                            >
-                                                                +
-                                                            </span>
-                                                            {line}
-                                                        </li>
-                                                    ))}
-                                                </ul>
-                                            </div>
-                                        </li>
-                                    );
-                                })}
-                            </ol>
-                        </div>
-
-                        {/* EDUCATION SUB-LEDGER */}
-                        <div>
-                            <h3 className="m-0 border-b border-rule pb-3 font-mono text-[12px] uppercase tracking-[0.02em] text-muted">
-                                Education
-                            </h3>
-                            <ol className="m-0 list-none divide-y divide-hair border-b border-hair p-0">
-                                {education.map((edu) => (
-                                    <li
-                                        key={`${edu.degree}-${edu.institute}`}
-                                        className="ledger-row -mx-3 grid grid-cols-1 gap-2 px-3 py-5 md:grid-cols-[140px_minmax(0,1fr)] md:gap-6"
-                                    >
-                                        <div className="font-mono text-[12px] sm:text-[13px] tracking-[0.02em] text-muted tabular-nums">
-                                            <time>{edu.duration}</time>
-                                        </div>
-                                        <div className="min-w-0">
-                                            <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                                                <h4 className="m-0 font-display text-h3 tracking-[-0.02em] text-fg [overflow-wrap:anywhere]">
-                                                    {edu.degree}
-                                                </h4>
-                                                <span className="font-sans text-[15px] text-muted [overflow-wrap:anywhere]">
-                                                    {edu.institute}
-                                                </span>
-                                            </div>
-                                            <p className="m-0 mt-1.5 font-sans text-[15px] leading-[1.55] text-muted [overflow-wrap:anywhere]">
-                                                {edu.description}
-                                            </p>
-                                        </div>
-                                    </li>
-                                ))}
-                            </ol>
-                        </div>
-
-                        {/* HACKATHONS SUB-LEDGER */}
-                        <div>
-                            <h3 className="m-0 border-b border-rule pb-3 font-mono text-[12px] uppercase tracking-[0.02em] text-muted">
-                                Hackathons
-                            </h3>
-                            <ol className="m-0 list-none divide-y divide-hair border-b border-hair p-0">
-                                {HACKATHONS.map((hack) => (
-                                    <li
-                                        key={hack.event}
-                                        className="ledger-row -mx-3 grid grid-cols-1 gap-2 px-3 py-4 md:grid-cols-[140px_minmax(0,1fr)] md:gap-6"
-                                    >
-                                        <div className="font-mono text-[12px] sm:text-[13px] tracking-[0.02em] text-muted tabular-nums">
-                                            {hack.result}
-                                        </div>
-                                        <div className="min-w-0">
-                                            <span className="font-sans text-[16px] font-medium text-fg [overflow-wrap:anywhere]">
-                                                {hack.event}
+                            <li className={`${ROW} rounded-xl px-0 md:px-3`}>
+                                <p className={`m-0 ${DATE}`}>Hackathons</p>
+                                <ul className="m-0 flex list-none flex-col gap-3 p-0">
+                                    {HACKATHONS.map((h) => (
+                                        <li key={h.event} className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                                            <span className="rounded-full bg-lime px-3 py-1 font-mono text-[12px] font-semibold uppercase tracking-[0.04em] text-ink">
+                                                {h.result}
                                             </span>
-                                        </div>
-                                    </li>
-                                ))}
-                            </ol>
-                        </div>
+                                            <span className="font-sans text-[16px] font-medium text-fg [overflow-wrap:anywhere]">{h.event}</span>
+                                        </li>
+                                    ))}
+                                </ul>
+                            </li>
+                        </ol>
                     </div>
+                </div>
+
+                <div className="mt-16 lg:mt-24">
+                    <Stack />
                 </div>
             </div>
         </section>

@@ -1,16 +1,14 @@
-import About from "@/components/About";
+import Brands from "@/components/Brands";
 import Channel from "@/components/Channel";
-import ClientWall from "@/components/ClientWall";
 import CommandMenu from "@/components/CommandMenu";
 import Contact from "@/components/Contact";
 import { ContentProvider } from "@/components/ContentProvider";
 import Experience from "@/components/Experience";
 import Hero from "@/components/Hero";
+import Marquee from "@/components/Marquee";
 import Nav from "@/components/Nav";
 import Services from "@/components/Services";
-import StatIndex from "@/components/StatIndex";
 import Toaster from "@/components/Toaster";
-import ToolsMarquee from "@/components/ToolsMarquee";
 import Work from "@/components/Work";
 import { getAllContent } from "@/lib/content";
 
@@ -22,15 +20,15 @@ export default async function Home() {
     return (
         <ContentProvider value={content}>
             <Nav />
-            <main id="main" tabIndex={-1}>
+            <main id="main" tabIndex={-1} className="outline-none">
                 <Hero />
+                <Marquee />
                 <Work />
-                <ClientWall />
+                <Brands />
+                <div className="motif" aria-hidden="true" />
                 <Services />
-                <About />
+                <div className="motif" aria-hidden="true" />
                 <Experience />
-                <StatIndex />
-                <ToolsMarquee />
                 <Channel />
                 <Contact />
             </main>

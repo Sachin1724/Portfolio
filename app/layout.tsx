@@ -1,27 +1,34 @@
 import type { Metadata, Viewport } from "next";
-import { Bricolage_Grotesque, Instrument_Serif, JetBrains_Mono } from "next/font/google";
+import { Anton, Bricolage_Grotesque, JetBrains_Mono, Noto_Sans_Oriya } from "next/font/google";
 import "./globals.css";
+import Preloader from "@/components/Preloader";
 import SmoothScroll from "@/components/SmoothScroll";
 import { SOCIAL_LINKS } from "@/lib/constants";
 
 const bricolage = Bricolage_Grotesque({
     subsets: ["latin"],
-    axes: ["opsz", "wdth"],
-    variable: "--font-sans",
+    variable: "--font-display",
     display: "swap",
 });
 
-const instrumentSerif = Instrument_Serif({
+const anton = Anton({
     subsets: ["latin"],
     weight: "400",
-    style: "italic",
-    variable: "--font-serif",
+    variable: "--font-index",
     display: "swap",
 });
+
+const odia = Noto_Sans_Oriya({
+    subsets: ["oriya"],
+    weight: ["600"],
+    variable: "--font-odia",
+    display: "swap",
+});
+
 
 const jetbrainsMono = JetBrains_Mono({
     subsets: ["latin"],
-    weight: ["400", "500"],
+    weight: ["400", "600"],
     variable: "--font-mono",
     display: "swap",
 });
@@ -29,7 +36,7 @@ const jetbrainsMono = JetBrains_Mono({
 const SITE_URL = "https://iamsachindada.com";
 const PAGE_TITLE = "Sachin Dada, independent developer and product builder";
 const PAGE_DESCRIPTION =
-    "I'm Sachidananda Mallick. I design and ship production sites with Next.js, TypeScript and Node.js, from the first sketch to the deploy. 10+ client projects so far.";
+    "I'm Sachidananda Mallick. I design and ship production sites with Next.js, TypeScript and Node.js, from the first sketch to the deploy. 15+ clients served so far.";
 
 const personJsonLd = {
     "@context": "https://schema.org",
@@ -43,8 +50,8 @@ const personJsonLd = {
 
 export const viewport: Viewport = {
     themeColor: [
-        { media: "(prefers-color-scheme: light)", color: "#F4F3EE" },
-        { media: "(prefers-color-scheme: dark)", color: "#0D0D0D" },
+        { media: "(prefers-color-scheme: light)", color: "#F0EFE0" },
+        { media: "(prefers-color-scheme: dark)", color: "#0A0A0A" },
     ],
     colorScheme: "light dark",
 };
@@ -83,17 +90,25 @@ export default function RootLayout({
     return (
         <html lang="en" suppressHydrationWarning>
             <body
-                className={`${bricolage.variable} ${instrumentSerif.variable} ${jetbrainsMono.variable} bg-bg text-fg font-sans antialiased`}
+                className={`${bricolage.variable} ${odia.variable} ${anton.variable} ${jetbrainsMono.variable} bg-bg text-fg font-sans antialiased`}
             >
                 <script
                     dangerouslySetInnerHTML={{
-                        __html: `try{var t=localStorage.getItem("theme");if(t!=="light"&&t!=="dark")t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.dataset.theme=t}catch(e){document.documentElement.dataset.theme="light"}`,
+                        __html: `try{if(!matchMedia("(prefers-reduced-motion: reduce)").matches&&!sessionStorage.getItem("pl"))document.documentElement.dataset.preload="on"}catch(e){}`,
+                    }}
+                />
+                <script
+                    dangerouslySetInnerHTML={{
+                        __html: `try{var t=localStorage.getItem("theme");if(t!=="light"&&t!=="dark")t="light";document.documentElement.dataset.theme=t}catch(e){document.documentElement.dataset.theme="light"}`,
                     }}
                 />
                 <a href="#main" className="skip-link">
                     Skip to content
                 </a>
-                <SmoothScroll>{children}</SmoothScroll>
+                <SmoothScroll>
+                    <Preloader />
+                    {children}
+                </SmoothScroll>
                 <script
                     type="application/ld+json"
                     dangerouslySetInnerHTML={{

@@ -56,6 +56,10 @@ export interface PackageItem {
     features: string[];
     ctaText: string;
     emailSubject: string;
+    /** Mono kicker next to the index, e.g. "WEB DESIGN" */
+    category?: string;
+    /** Display price, e.g. "₹12,000" */
+    startingPrice?: string;
 }
 
 export interface ClientItem {

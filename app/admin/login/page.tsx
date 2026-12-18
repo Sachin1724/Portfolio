@@ -39,7 +39,7 @@ export default function AdminLogin() {
                         className="w-full border border-hair bg-surface px-3 py-3 text-fg outline-none focus:border-rule"
                     />
                 </label>
-                {error ? <p className="mt-3 text-[14px] text-accent">{error}</p> : null}
+                {error ? <p className="mt-3 text-[14px] font-medium text-fg underline decoration-mark">{error}</p> : null}
                 <button
                     type="submit"
                     disabled={busy || !password}

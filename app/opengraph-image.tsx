@@ -16,11 +16,11 @@ export default function OgImage() {
                     justifyContent: "space-between",
                     padding: 72,
                     background: "#F4F3EE",
-                    color: "#111111",
+                    color: "#16244A",
                 }}
             >
                 <div style={{ display: "flex", alignItems: "center", gap: 14, fontSize: 24, color: "#5A5A55" }}>
-                    <div style={{ width: 14, height: 14, background: "#FF5B1F" }} />
+                    <div style={{ width: 14, height: 14, background: "#83D7EA" }} />
                     AVAILABLE FOR PROJECTS
                 </div>
                 <div style={{ display: "flex", flexDirection: "column", fontSize: 88, lineHeight: 0.96, fontWeight: 800 }}>
@@ -28,7 +28,7 @@ export default function OgImage() {
                     <span>online stores and web apps.</span>
                 </div>
                 <div style={{ display: "flex", justifyContent: "space-between", fontSize: 28, color: "#5A5A55" }}>
-                    <span style={{ color: "#111111", fontWeight: 700 }}>Sachin Dada</span>
+                    <span style={{ color: "#16244A", fontWeight: 700 }}>Sachin Dada</span>
                     <span>Independent developer and product builder / Odisha, India</span>
                 </div>
             </div>

@@ -114,7 +114,7 @@ export default function AdminPage() {
                                     }`}
                                 >
                                     {c.label}
-                                    {dirty.has(c.key) ? <span aria-label="unsaved" className="ml-2 h-2 w-2 bg-accent" /> : null}
+                                    {dirty.has(c.key) ? <span aria-label="unsaved" className="ml-2 h-2 w-2 bg-mark" /> : null}
                                 </button>
                             </li>
                         ))}
@@ -150,7 +150,7 @@ export default function AdminPage() {
                         </button>
                     </div>
                     {msg ? (
-                        <p role="status" className={`mb-4 mt-0 text-[14px] ${msg.bad ? "font-medium text-fg underline decoration-accent" : "text-muted"}`}>
+                        <p role="status" className={`mb-4 mt-0 text-[14px] ${msg.bad ? "font-medium text-fg underline decoration-mark" : "text-muted"}`}>
                             {msg.text}
                         </p>
                     ) : null}

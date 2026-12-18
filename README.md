@@ -132,3 +132,11 @@ Portfolio/
 - GitHub: [Update in constants.ts]
 - LinkedIn: [Update in constants.ts]
 - Instagram: [Update in constants.ts]
+
+## Onboarding form environment variables
+
+`POST /api/onboard` needs these (see also `.env.example`, which git ignores):
+
+- `RESEND_API_KEY` (required): sends the brief to the owner email. Missing means the route answers 503 and the form shows a mailto fallback.
+- `ONBOARD_FROM_EMAIL` (optional): verified sender, defaults to `Portfolio <onboarding@resend.dev>`.
+- `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` (optional): each lead is pushed to the Redis list `leads:v1`.

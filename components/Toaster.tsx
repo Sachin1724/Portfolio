@@ -42,7 +42,7 @@ export default function Toaster() {
         >
             {message ? (
                 <div className="toast" data-shown={shown}>
-                    <span aria-hidden="true" className="inline-block h-2 w-2 shrink-0 bg-accent" />
+                    <span aria-hidden="true" className="inline-block h-2 w-2 shrink-0 bg-mark" />
                     {message}
                 </div>
             ) : null}

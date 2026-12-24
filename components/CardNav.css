@@ -1,6 +1,6 @@
 /* React Bits CardNav, restyled onto the site's tokens: flat fills, no gradients, no backdrop blur. */
 .card-nav {
-  --cn-panel: var(--surface);
+  --cn-panel: var(--panel);
   --cn-edge: var(--hair);
   --cn-shadow: 0 18px 36px -22px rgb(0 0 0 / 0.45);
   --cn-text: var(--fg);
@@ -85,7 +85,6 @@
 
 .card-nav__menu:focus-visible,
 .card-nav__logo:focus-visible,
-.card-nav__cta:focus-visible,
 .card-nav__link:focus-visible {
   outline: 2px solid var(--cn-ring);
   outline-offset: 2px;
@@ -161,37 +160,9 @@
   white-space: nowrap;
 }
 
+/* Look comes from the shared .button system (globals.css); this only places it in the bar. */
 .card-nav__cta {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
   justify-self: end;
-  min-height: 44px;
-  height: calc(var(--cn-bar) - var(--cn-inset) * 2);
-  padding: 0 18px;
-  border: 0;
-  border-radius: calc(var(--cn-radius) - var(--cn-inset));
-  background: var(--cn-cta);
-  color: var(--cn-cta-ink);
-  font-family: inherit;
-  font-size: inherit;
-  font-weight: 600;
-  white-space: nowrap;
-  text-decoration: none;
-  cursor: pointer;
-  outline: none;
-  transition: filter 0.2s cubic-bezier(0.16, 1, 0.3, 1), transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.card-nav__cta:active {
-  transform: scale(0.98);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .card-nav__cta:hover {
-    filter: var(--cn-cta-hover);
-  }
 }
 
 .card-nav[data-narrow] .card-nav__bar {
@@ -209,6 +180,30 @@
   grid-column: 3;
   grid-row: 1;
   justify-self: end;
+}
+
+/* Phones: "Book a call" sits beside the menu button, compact, and the "Menu" word drops so all three fit. */
+.card-nav[data-narrow] .card-nav__bar > .card-nav__cta {
+  grid-column: 2;
+  grid-row: 1;
+  justify-self: end;
+  min-height: 40px;
+  padding-inline: 14px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.card-nav[data-narrow] .card-nav__menu-label {
+  display: none;
+}
+
+@media (max-width: 359px) {
+  .card-nav[data-narrow] .card-nav__bar > .card-nav__cta {
+    padding-inline: 10px;
+  }
+  .card-nav[data-narrow] .card-nav__bar > .card-nav__cta .button-icon {
+    display: none;
+  }
 }
 
 .card-nav__content {

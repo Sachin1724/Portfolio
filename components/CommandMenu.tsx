@@ -3,9 +3,8 @@
 import { useLenis } from "lenis/react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { CONTACT_EMAIL, openCallRequest } from "@/lib/booking";
-import { toggleTheme } from "@/lib/theme";
 import { showToast } from "@/lib/toast";
-import Asterisk from "./Asterisk";
+import { ArrowUpRight } from "lucide-react";
 import Kbd from "./Kbd";
 
 interface CommandItem {
@@ -275,16 +274,6 @@ export default function CommandMenu() {
                 },
             },
             {
-                id: "toggle-theme",
-                label: "Toggle theme",
-                category: "Action",
-                keywords: "toggle theme dark light mode",
-                run: () => {
-                    toggleTheme();
-                    closeMenu();
-                },
-            },
-            {
                 id: "request-call",
                 label: "Request a call",
                 category: "Action",
@@ -453,7 +442,7 @@ export default function CommandMenu() {
                                             <span className="font-sans text-[15px] font-medium text-fg [overflow-wrap:anywhere]">
                                                 {cmd.label}
                                                 {cmd.external ? (
-                                                    <Asterisk className="ml-1.5 align-[-0.1em]" />
+                                                    <ArrowUpRight aria-hidden="true" className="ml-1 inline size-4 align-[-0.15em]" />
                                                 ) : null}
                                             </span>
                                         </span>

@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import ArchDiagram from "@/components/ArchDiagram";
-import ThemeToggle from "@/components/ThemeToggle";
 import Toaster from "@/components/Toaster";
 import { ARCHITECTURES, diagramSource, getArchitecture } from "@/lib/architecture";
 
@@ -43,10 +42,9 @@ export default async function ArchitecturePage({
                         Sachin Dada
                     </Link>
                     <div className="flex items-center gap-4">
-                        <Link href="/#services" className="btn-link">
-                            <span className="link-underline">Back to services</span>
+                        <Link href="/#packages" className="button button-ghost button-sm">
+                            Back to packages
                         </Link>
-                        <ThemeToggle />
                     </div>
                 </div>
             </header>
@@ -90,11 +88,11 @@ export default async function ArchitecturePage({
                 </div>
 
                 <div className="mt-14 flex flex-col gap-3 sm:flex-row">
-                    <Link href={`/#contact?type=${arch.id}`} className="btn btn-primary w-full justify-center sm:w-auto">
+                    <Link href={`/#contact?type=${arch.id}`} className="button button-primary w-full sm:w-auto">
                         Scope this build
                     </Link>
-                    <Link href="/#services" className="btn btn-secondary w-full justify-center sm:w-auto">
-                        All services
+                    <Link href="/#packages" className="button button-secondary w-full sm:w-auto">
+                        All packages
                     </Link>
                 </div>
             </div>

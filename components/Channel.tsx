@@ -1,7 +1,7 @@
 "use client";
 
-import Asterisk from "./Asterisk";
-import { BtnLabel } from "./Btn";
+import { ArrowUpRight } from "lucide-react";
+import Button from "./Button";
 import { useContent } from "./ContentProvider";
 import SectionTitle from "./SectionTitle";
 
@@ -16,21 +16,19 @@ export default function Channel() {
     const youtubeUrl = SOCIAL_LINKS.find((s) => s.name.toLowerCase() === "youtube")?.url ?? "https://www.youtube.com/@sachindadaorginals";
 
     return (
-        <section id="channel" aria-labelledby="channel-heading" className="bg-bg py-16 text-fg sm:py-20 lg:py-24">
+        <section id="channel" aria-labelledby="channel-heading" className="py-16 text-fg sm:py-20 lg:py-24">
             <div className="mx-auto grid w-full max-w-[2400px] grid-cols-1 gap-10 px-4 sm:px-6 lg:grid-cols-12 lg:gap-12 lg:px-10">
                 <div className="min-w-0 lg:col-span-5">
                     <SectionTitle id="channel-heading" text="Making tech simple in Odia" className="!text-[clamp(2.5rem,6vw,5rem)] leading-[0.95]" />
                     <p className="mb-0 mt-6 max-w-[40ch] font-sans text-[17px] leading-[1.6] text-muted">Builds, AI tools and setups, explained in Odia on Instagram.</p>
                     <p className="m-0 mt-5 font-mono text-[13px] tracking-[0.02em] text-fg tabular-nums">200K+ views across Instagram, 3.7K followers</p>
                     <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
-                        <a href={instagramUrl} target="_blank" rel="noopener noreferrer" className="btn btn-secondary w-full sm:w-auto">
-                            <BtnLabel>Instagram @iamsachindada</BtnLabel>
-                            <Asterisk />
-                        </a>
-                        <a href={youtubeUrl} target="_blank" rel="noopener noreferrer" className="btn btn-secondary w-full sm:w-auto">
-                            <BtnLabel>YouTube @sachindadaorginals</BtnLabel>
-                            <Asterisk />
-                        </a>
+                        <Button href={instagramUrl} target="_blank" variant="secondary" icon="external" className="w-full sm:w-auto">
+                            Instagram @iamsachindada
+                        </Button>
+                        <Button href={youtubeUrl} target="_blank" variant="secondary" icon="external" className="w-full sm:w-auto">
+                            YouTube @sachindadaorginals
+                        </Button>
                     </div>
                 </div>
 
@@ -48,7 +46,7 @@ export default function Channel() {
                                     {String(index + 1).padStart(2, "0")}
                                 </span>
                                 <span className="font-display text-[1.125rem] font-semibold leading-[1.25] [overflow-wrap:anywhere] sm:text-[1.5rem]">{reel.title}</span>
-                                <Asterisk className="text-[1.5rem] text-mark" />
+                                <ArrowUpRight aria-hidden="true" className="size-6 shrink-0 text-mark" />
                             </a>
                         </li>
                     ))}

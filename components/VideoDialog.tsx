@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import type { Embed } from "@/lib/embed";
-import Asterisk from "./Asterisk";
+import Button from "./Button";
 import EmbedFrame from "./EmbedFrame";
 
 interface VideoDialogProps {
@@ -63,15 +63,9 @@ export default function VideoDialog({ embed, title, sourceUrl, onClose }: VideoD
                     </button>
                 </div>
                 <EmbedFrame embed={embed} title={title} autoPlay className="rounded-xl" />
-                <a
-                    href={sourceUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="mt-3 inline-flex min-h-[44px] items-center gap-2 font-mono text-[12px] uppercase tracking-[0.06em] text-paper no-underline"
-                >
+                <Button href={sourceUrl} target="_blank" variant="ghost" size="sm" icon="external" className="mt-3 !text-paper">
                     Open on {where}
-                    <Asterisk className="text-[14px]" />
-                </a>
+                </Button>
             </div>
         </div>
     );

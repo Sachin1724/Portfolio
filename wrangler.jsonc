@@ -9,5 +9,7 @@
   // If your wrangler asks for one: `npx wrangler kv namespace create CONTENT_KV` and add "id": "<printed id>".
   "kv_namespaces": [{ "binding": "CONTENT_KV" }],
   // Secrets are NOT stored here. Set them with: npx wrangler secret put ADMIN_PASSWORD  (and ADMIN_SESSION_SECRET)
+  // Sender for booking emails; the domain is verified in Resend.
+  "vars": { "ONBOARD_FROM_EMAIL": "Sachin Dada <bookings@iamsachindada.com>" },
   "observability": { "enabled": true }
 }

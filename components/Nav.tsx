@@ -3,8 +3,7 @@
 import { useLenis } from "lenis/react";
 import type { MouseEvent } from "react";
 import { prefersReducedMotion } from "@/lib/motion";
-import { toggleTheme } from "@/lib/theme";
-import Asterisk from "./Asterisk";
+import { SwapIcon } from "./Button";
 import CardNav, { type CardNavItem, type CardNavLink } from "./CardNav";
 
 const ITEMS: CardNavItem[] = [
@@ -18,12 +17,12 @@ const ITEMS: CardNavItem[] = [
     },
     {
         label: "Packages",
-        description: "Six fixed-scope builds, each with a starting price.",
+        description: "What I build, by sector. Each one starts with a call.",
         bgColor: "var(--accent)",
         textColor: "var(--on-accent)",
         links: [
             { label: "See the packages", href: "#packages" },
-            { label: "Brief a project", href: "#contact" },
+            { label: "Book a call", href: "#contact" },
         ],
     },
     {
@@ -42,7 +41,6 @@ const ITEMS: CardNavItem[] = [
             { label: "Email", href: "mailto:sachinmallickff.19@gmail.com" },
             { label: "Instagram DM", href: "https://ig.me/m/iamsachindada" },
             { label: "Search the site", action: "search" },
-            { label: "Switch theme", action: "theme" },
         ],
     },
 ];
@@ -57,7 +55,7 @@ const Logo = (
     </span>
 );
 
-/** Floating CardNav (React Bits) over the page: section cards, one accent CTA, theme and search as menu actions. */
+/** Floating CardNav (React Bits) over the page: section cards, one accent CTA, search as a menu action. */
 export default function Nav() {
     const lenis = useLenis();
 
@@ -69,8 +67,7 @@ export default function Nav() {
     };
 
     const onLinkClick = (link: CardNavLink, _item: CardNavItem, event: MouseEvent<HTMLElement>) => {
-        if (link.action === "theme") toggleTheme();
-        else if (link.action === "search") window.dispatchEvent(new Event("command-menu:open"));
+        if (link.action === "search") window.dispatchEvent(new Event("command-menu:open"));
         else if (link.href?.startsWith("#")) {
             event.preventDefault();
             scrollTo(link.href);
@@ -87,8 +84,8 @@ export default function Nav() {
                 cta={{
                     label: (
                         <>
-                            Onboard / Hire
-                            <Asterisk className="size-3.5" />
+                            <span>Book a call</span>
+                            <SwapIcon icon="arrow" />
                         </>
                     ),
                     href: "#contact",

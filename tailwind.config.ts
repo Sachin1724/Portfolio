@@ -2,7 +2,8 @@ import type { Config } from "tailwindcss";
 import plugin from "tailwindcss/plugin";
 
 const config: Config = {
-  darkMode: ["selector", 'html[data-theme="dark"]'],
+  // Button variants and sizes are built as `button-${variant}` in Button.tsx, so the scanner cannot see them.
+  safelist: [{ pattern: /^button-(primary|accent|secondary|ghost|sm|md|lg)$/ }],
   content: [
     "./pages/**/*.{js,ts,jsx,tsx,mdx}",
     "./components/**/*.{js,ts,jsx,tsx,mdx}",
@@ -12,9 +13,10 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        // Theme tokens (flip with data-theme)
+        // Theme tokens (light only)
         bg: "var(--bg)",
         surface: "var(--surface)",
+        panel: "var(--panel)",
         "surface-2": "var(--surface-2)",
         fg: "var(--fg)",
         muted: "var(--muted)",
@@ -28,9 +30,9 @@ const config: Config = {
         // Fixed-colour tiles (same in both themes)
         ink: "rgb(var(--ink) / <alpha-value>)",
         "ink-2": "rgb(var(--ink-2) / <alpha-value>)",
-        paper: "#F7F6EA",
+        paper: "#FFFFFF",
         sage: "#83D7EA",
-        snow: "#F0EFE0",
+        snow: "#F5F5F7",
         lime: "#83D7EA",
       },
       fontFamily: {

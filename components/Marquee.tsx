@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 
-const ITEMS = ["Web design", "Shopify stores", "Android apps", "Windows software", "Video editing", "Odia content"];
+const ITEMS = ["Websites", "Shopify stores", "AI models", "Fine-tuning", "Web apps", "Landing pages", "Android apps"];
 
 /** Service ticker under the hero. CSS-only motion (transform), paused by the button or by reduced motion. */
 export default function Marquee() {

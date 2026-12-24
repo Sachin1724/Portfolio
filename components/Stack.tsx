@@ -1,6 +1,6 @@
 "use client";
 
-import Asterisk from "./Asterisk";
+import Button from "./Button";
 import Image from "next/image";
 import { useRef, useState } from "react";
 import { useContent } from "./ContentProvider";
@@ -97,14 +97,9 @@ export default function Stack() {
                             {windowsReel ? (
                                 <>
                                     <p className="mb-0 mt-4 font-display text-[1.25rem] font-semibold leading-tight">{windowsReel.title}</p>
-                                    <a
-                                        href={`https://www.instagram.com/reel/${windowsReel.code}/`}
-                                        target="_blank"
-                                        rel="noopener noreferrer"
-                                        className="mt-5 inline-flex min-h-[44px] items-center gap-2 rounded-full bg-ink px-5 font-sans text-[14px] font-semibold text-snow no-underline active:scale-[0.98]"
-                                    >
-                                        Watch the demo reel <Asterisk />
-                                    </a>
+                                    <Button href={`https://www.instagram.com/reel/${windowsReel.code}/`} target="_blank" size="sm" icon="external" className="mt-5 !bg-ink !text-snow">
+                                        Watch the demo reel
+                                    </Button>
                                 </>
                             ) : (
                                 <p className="mb-0 mt-4 font-sans text-[15px]">Custom Windows desktop apps are scoped per brief.</p>
@@ -113,7 +108,7 @@ export default function Stack() {
                         <div className="min-w-0 rounded-[20px] border border-hair bg-surface p-6">
                             <h4 className="m-0 font-mono text-[12px] uppercase tracking-[0.08em] text-muted">Android</h4>
                             <p className="mb-0 mt-4 font-sans text-[15px] leading-[1.6] text-fg">
-                                Android apps are scoped per brief{android?.startingPrice ? `, starting at ${android.startingPrice}` : ""}.
+                                Android apps are scoped on a short call.
                             </p>
                             <a
                                 href="#packages"

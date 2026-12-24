@@ -4,6 +4,7 @@ import CommandMenu from "@/components/CommandMenu";
 import Contact from "@/components/Contact";
 import { ContentProvider } from "@/components/ContentProvider";
 import Experience from "@/components/Experience";
+import Footer from "@/components/Footer";
 import Hero from "@/components/Hero";
 import Marquee from "@/components/Marquee";
 import Nav from "@/components/Nav";
@@ -22,16 +23,36 @@ export default async function Home() {
             <Nav />
             <main id="main" tabIndex={-1} className="outline-none">
                 <Hero />
-                <Marquee />
-                <Work />
-                <Brands />
-                <div className="motif" aria-hidden="true" />
-                <Services />
-                <div className="motif" aria-hidden="true" />
-                <Experience />
-                <Channel />
-                <Contact />
+                <div className="mx-auto flex w-full max-w-[2400px] flex-col gap-3 px-3 pb-3 pt-3 sm:px-5 lg:gap-4 lg:px-8">
+                    <div className="section-card">
+                        <Marquee />
+                    </div>
+                    <div className="section-card">
+                        <Work />
+                    </div>
+                    <div className="section-card">
+                        <Brands />
+                    </div>
+                    <div className="section-card">
+                        <Services />
+                    </div>
+                    <div className="section-card">
+                        <Experience />
+                    </div>
+                    <div className="section-card">
+                        <Channel />
+                    </div>
+                    <div className="section-card">
+                        <Contact />
+                    </div>
+                </div>
             </main>
+            {/* Outside <main> so it stays the page's footer landmark. */}
+            <div className="mx-auto w-full max-w-[2400px] px-3 pb-3 sm:px-5 lg:px-8">
+                <div className="section-card">
+                    <Footer />
+                </div>
+            </div>
             <CommandMenu />
             <Toaster />
         </ContentProvider>

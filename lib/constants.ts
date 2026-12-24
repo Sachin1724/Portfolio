@@ -31,7 +31,7 @@ export const TICKER_SKILLS = [
 
 // ─── Clients ──────────────────────────────────────────────
 export const CLIENTS: ClientItem[] = [
-    { name: "Skyro Private Limited", wordmark: "stacked", logoMono: "/assets/images/clients/skyro-logo.png", status: "now", credit: "BUILT FOR", scope: "E-commerce website and billing system." },
+    { name: "Skyro Private Limited", wordmark: "stacked", logoMono: "/assets/images/clients/skyro-logo.png", status: "now", credit: "BUILT FOR", scope: "E-commerce website and billing system.", url: "https://skyrostore.in" },
     { name: "odia.iamsoubh.com", wordmark: "mono", logo: "/assets/images/clients/iamsoubh-face.jpg", logoMono: "/assets/images/clients/iamsoubh-logo.png", status: "now", credit: "BUILT AND MANAGED FOR", scope: "I build and manage the website and its e-commerce pages.", url: "https://odia.iamsoubh.com" },
     { name: "Dristy Marketplace", wordmark: "serif", status: "past", credit: "BUILT FOR", scope: "Quick-commerce B2B system for fast wholesale delivery from factory to retailers.", url: "https://dristymarketplace.com/" },
     { name: "Viral Vir", wordmark: "heavy", status: "past", credit: "VIDEO EDITS FOR", logo: "/assets/images/clients/client-1.png" },
@@ -102,8 +102,18 @@ export const PACKAGES: PackageItem[] = [
         emailSubject: "shopify",
     },
     {
-        id: "android",
+        id: "ai",
         badge: "05",
+        category: "AI",
+        name: "Custom AI Models & Fine-Tuning",
+        description: "Models trained or fine-tuned on your own data, wired into your site or app.",
+        features: ["Fine-tuning on your data", "Custom model development", "API hookup into your product"],
+        ctaText: "Select & Onboard",
+        emailSubject: "ai",
+    },
+    {
+        id: "android",
+        badge: "06",
         category: "MOBILE",
         name: "Android App Development",
         startingPrice: "₹30,000",
@@ -114,7 +124,7 @@ export const PACKAGES: PackageItem[] = [
     },
     {
         id: "windows",
-        badge: "06",
+        badge: "07",
         category: "PROPRIETARY",
         name: "Custom Windows Desktop Apps",
         startingPrice: "₹35,000",

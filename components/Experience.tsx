@@ -1,11 +1,10 @@
 "use client";
 
-import Asterisk from "./Asterisk";
+import Button from "./Button";
 import { useGSAP } from "@gsap/react";
 import { useRef } from "react";
 import { registerSwissMotion, revealOnScroll } from "@/lib/motion";
 import { useContent } from "./ContentProvider";
-import Magnetic from "./Magnetic";
 import ScrollFillText from "./ScrollFillText";
 import SectionTitle from "./SectionTitle";
 import Stack from "./Stack";
@@ -13,9 +12,10 @@ import Stack from "./Stack";
 registerSwissMotion();
 
 const HACKATHONS = [
-    { result: "3rd position", event: "BPUT Hackathon" },
-    { result: "Selected", event: "Trident Hackathon" },
+    { result: "3rd position", event: "BPUT Hackathon 2025" },
     { result: "4th position", event: "PMEC IEEE Edge AI National Level Hackathon" },
+    { result: "Finalist", event: "Trithon" },
+    { result: "Participant", event: "IIT Bhubaneswar Hackathon" },
 ];
 
 const ROW = "grid grid-cols-1 gap-2 py-7 md:grid-cols-[150px_minmax(0,1fr)] md:gap-6";
@@ -40,19 +40,12 @@ export default function Experience() {
                                 03
                             </p>
                             <div className="mt-4">
-                                <SectionTitle id="experience-heading" text="Builder & Editor" />
+                                <SectionTitle id="experience-heading" text="Developer journey" />
                             </div>
                             <div className="mt-8">
-                                <Magnetic>
-                                    <a
-                                        href="/assets/Resume_New.pdf"
-                                        target="_blank"
-                                        rel="noopener noreferrer"
-                                        className="btn btn-primary min-h-[52px] px-7"
-                                    >
-                                        Download Resume (PDF) <Asterisk />
-                                    </a>
-                                </Magnetic>
+                                <Button href="/assets/Resume_New.pdf" target="_blank" variant="secondary" icon="download">
+                                    Download resume (PDF)
+                                </Button>
                             </div>
                         </div>
                     </div>
@@ -69,8 +62,8 @@ export default function Experience() {
                                     <h3 className="m-0 font-display text-h3 font-semibold text-fg">Full-Stack Web &amp; Desktop Developer</h3>
                                     <p className="m-0 mt-1 font-sans text-[15px] text-muted">Freelance</p>
                                     <p className="mb-0 mt-3 font-sans text-[15px] leading-[1.6] text-fg">
-                                        Skyro Private Limited (e-commerce site and billing), odia.iamsoubh.com (site and e-commerce pages), Dristy Marketplace (B2B
-                                        quick-commerce) and Solaris (solar panel management system).
+                                        Skyro Private Limited (e-commerce site and billing), odia.iamsoubh.com (site and e-commerce pages) and Dristy Marketplace (B2B
+                                        quick-commerce).
                                     </p>
                                 </div>
                             </li>

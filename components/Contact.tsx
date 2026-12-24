@@ -1,108 +1,123 @@
 "use client";
 
-import { useLenis } from "lenis/react";
+import { ArrowLeft } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { buildBriefMailto, CONTACT_EMAIL } from "@/lib/booking";
-import Asterisk from "./Asterisk";
-import { BtnLabel } from "./Btn";
+import Button from "./Button";
+import CallPicker, { formatCall } from "./CallPicker";
 import { useContent } from "./ContentProvider";
-import Magnetic from "./Magnetic";
-import FooterWordmark from "./FooterWordmark";
 import SectionTitle from "./SectionTitle";
 
-const TIERS = ["Starter", "Growth", "Proprietary Custom"] as const;
-const ADDONS = ["Admin CMS", "Launch Promo Reels", "Monthly Care"] as const;
+const SECTORS = ["Healthcare", "Real estate", "E-commerce", "AI product", "Other"] as const;
+/** First question keeps to four short answers; every other package still arrives from its own "Book a call" button. */
+const QUICK = [
+    { id: "webdev", label: "Website or web app" },
+    { id: "landing", label: "Landing page" },
+    { id: "shopify", label: "Online store" },
+    { id: "ai", label: "AI model" },
+] as const;
 const TIMELINES = ["1 to 2 weeks", "2 to 4 weeks", "Flexible"] as const;
 const INSTAGRAM_DM = "https://ig.me/m/iamsachindada";
+const STEPS = ["What are we building?", "Who is it for?", "Tell me about it", "Pick a call time", "Where do I reach you?"] as const;
 
 type Status = "idle" | "submitting" | "success" | "error";
-type Errors = Partial<Record<"package" | "tier" | "name" | "email" | "phone" | "timeline" | "requirements", string>>;
+type Field = "name" | "email" | "phone" | "requirements";
+type Errors = Partial<Record<Field | "package" | "timeline" | "callTime", string>>;
 
-const LABEL = "mb-2 block font-mono text-[12px] uppercase tracking-[0.04em] text-muted";
 const INPUT =
-    "block min-h-[44px] w-full rounded-[10px] border border-hair bg-surface px-3.5 py-2.5 font-sans text-[16px] leading-[1.5] text-fg placeholder:text-muted focus:border-rule";
-const CHIP =
-    "chip-control inline-flex min-h-[44px] max-w-full cursor-pointer items-center gap-2 rounded-[10px] border border-hair bg-surface px-3.5 py-2 text-left font-sans text-[15px] font-medium leading-[1.3] text-fg hover:border-rule hover:bg-surface-2 peer-checked:border-accent peer-checked:bg-accent peer-checked:text-on-accent peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ring [overflow-wrap:anywhere]";
+    "block min-h-[52px] w-full rounded-[14px] border border-hair bg-panel px-4 py-3 font-sans text-[17px] leading-[1.5] text-fg placeholder:text-muted focus:border-fg focus:outline-none";
+const LABEL = "mb-2 block font-sans text-[14px] font-medium text-muted";
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+const PHONE_RE = /^\+?[0-9 ()-]{7,20}$/;
 
-function validate(v: {
-    pkg: string;
-    tier: string;
-    name: string;
-    email: string;
-    phone: string;
-    timeline: string;
-    requirements: string;
-}): Errors {
-    const e: Errors = {};
-    if (!v.pkg) e.package = "Pick a package.";
-    if (!v.tier) e.tier = "Pick a tier.";
-    if (v.name.trim().length < 2) e.name = "Enter your name (at least 2 characters).";
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v.email.trim())) e.email = "Enter a valid email address.";
-    if (v.phone.trim() && !/^\+?[0-9 ()-]{7,20}$/.test(v.phone.trim())) e.phone = "Enter a valid phone number or leave it empty.";
-    if (!v.timeline) e.timeline = "Pick a timeline.";
-    if (v.requirements.trim().length < 10) e.requirements = "Describe the project in at least 10 characters.";
-    return e;
-}
+/** Which step owns each field, so a server error can send the visitor straight back to it. */
+const STEP_OF: Record<string, number> = { package: 0, requirements: 2, timeline: 2, callTime: 3, name: 4, email: 4, phone: 4 };
 
-function FieldError({ id, msg }: { id: string; msg?: string }) {
+/** Big tappable answer card; number key hint like a game menu. */
+function Choice({ n, label, hint, on, onPick, wide }: { n: number; label: string; hint?: string; on: boolean; onPick: () => void; wide?: boolean }) {
     return (
-        <p id={id} className="m-0 mt-1.5 min-h-[18px] font-sans text-[14px] leading-[1.4] text-fg">
-            {msg ? (
-                <span className="inline-flex items-start gap-2">
-                    <span aria-hidden="true" className="mt-[7px] inline-block h-2 w-2 shrink-0 bg-mark" />
-                    <span>{msg}</span>
-                </span>
-            ) : null}
-        </p>
+        <button type="button" role="radio" aria-checked={on} onClick={onPick} className={`quest-choice ${wide ? "col-span-2" : ""}`}>
+            <span className="quest-key" aria-hidden="true">
+                {n}
+            </span>
+            <span className="min-w-0 flex-1 text-left">
+                <span className="block font-sans text-[16px] font-semibold leading-tight text-fg">{label}</span>
+                {hint ? <span className="mt-1 block font-sans text-[13px] leading-snug text-muted">{hint}</span> : null}
+            </span>
+        </button>
     );
 }
 
-/** Section 04: three-step onboarding form (left) with a live brief summary (right). */
+/** Section 04: a five-step booking quest (one question per screen) with a live brief summary on the right. */
 export default function Contact() {
     const { packages: PACKAGES, social: SOCIAL_LINKS } = useContent();
-    const lenis = useLenis();
 
+    const [step, setStep] = useState(0);
+    const [dir, setDir] = useState<1 | -1>(1);
     const [pkg, setPkg] = useState("");
-    const [tier, setTier] = useState("");
-    const [addons, setAddons] = useState<string[]>([]);
+    const [sector, setSector] = useState("");
+    const [requirements, setRequirements] = useState("");
+    const [timeline, setTimeline] = useState("");
+    const [callTime, setCallTime] = useState("");
     const [name, setName] = useState("");
     const [email, setEmail] = useState("");
     const [phone, setPhone] = useState("");
-    const [timeline, setTimeline] = useState("");
-    const [requirements, setRequirements] = useState("");
     const [website, setWebsite] = useState(""); // honeypot
-    const [touched, setTouched] = useState<Record<string, boolean>>({});
-    const [serverErrors, setServerErrors] = useState<Errors>({});
+    const [errors, setErrors] = useState<Errors>({});
     const [status, setStatus] = useState<Status>("idle");
     const [errorMsg, setErrorMsg] = useState("");
-    const formRef = useRef<HTMLFormElement>(null);
+    const headRef = useRef<HTMLHeadingElement>(null);
     const successRef = useRef<HTMLDivElement>(null);
     const errorRef = useRef<HTMLDivElement>(null);
+    const advanceTimer = useRef<number | undefined>(undefined);
+    const mounted = useRef(false);
 
+    // Only a full "date + time" pick counts; a day alone is still choosing.
+    const call = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(callTime) ? callTime : "";
     const selected = PACKAGES.find((p) => p.id === pkg);
-    const values = { pkg, tier, name, email, phone, timeline, requirements };
-    const live = validate(values);
-    const errors: Errors = { ...serverErrors };
-    (Object.keys(live) as (keyof Errors)[]).forEach((k) => {
-        if (touched[k]) errors[k] = live[k];
-        else if (!live[k]) delete errors[k];
-    });
 
-    const touch = (k: string) => setTouched((t) => ({ ...t, [k]: true }));
+    const go = useCallback((to: number) => {
+        window.clearTimeout(advanceTimer.current);
+        setDir(to > step ? 1 : -1);
+        setStep(Math.max(0, Math.min(STEPS.length - 1, to)));
+    }, [step]);
 
-    const choosePackage = useCallback((id: string) => {
-        setPkg(id);
-        setServerErrors((s) => ({ ...s, package: undefined }));
-    }, []);
+    /** Picking an answer moves on by itself after a beat, so the choice can be seen landing. */
+    const pickThenNext = (fn: () => void) => {
+        fn();
+        window.clearTimeout(advanceTimer.current);
+        advanceTimer.current = window.setTimeout(() => {
+            setDir(1);
+            setStep((s) => Math.min(STEPS.length - 1, s + 1));
+        }, 320);
+    };
+
+    // Focus the new question after each move (skip the first render so the page does not jump).
+    useEffect(() => {
+        if (!mounted.current) {
+            mounted.current = true;
+            return;
+        }
+        // Text steps land in their first box; choice steps land on the question so the answers are read next.
+        const box = headRef.current?.parentElement?.querySelector<HTMLElement>("textarea, input:not([tabindex='-1'])");
+        (box ?? headRef.current)?.focus({ preventScroll: true });
+    }, [step]);
+
+    useEffect(() => () => window.clearTimeout(advanceTimer.current), []);
 
     // Services dispatches "select-package" (detail = package id); the URL may also carry ?type=<id>.
     useEffect(() => {
         const ids = PACKAGES.map((p) => p.id);
+        const choose = (id: string) => {
+            setPkg(id);
+            setDir(1);
+            setStep((s) => (s === 0 ? 1 : s));
+        };
         const fromUrl = new URLSearchParams(window.location.search).get("type")?.toLowerCase();
-        if (fromUrl && ids.includes(fromUrl)) choosePackage(fromUrl);
+        if (fromUrl && ids.includes(fromUrl)) choose(fromUrl);
         const onSelect = (e: Event) => {
             const id = String((e as CustomEvent<string>).detail ?? "").toLowerCase();
-            if (ids.includes(id)) choosePackage(id);
+            if (ids.includes(id)) choose(id);
         };
         window.addEventListener("select-package", onSelect);
         window.addEventListener("scope:select", onSelect);
@@ -110,38 +125,42 @@ export default function Contact() {
             window.removeEventListener("select-package", onSelect);
             window.removeEventListener("scope:select", onSelect);
         };
-    }, [PACKAGES, choosePackage]);
+    }, [PACKAGES]);
 
     useEffect(() => {
         if (status === "success") successRef.current?.focus();
         if (status === "error") errorRef.current?.focus();
     }, [status]);
 
+    const aboutOk = requirements.trim().length >= 10;
+    const youErrors = (): Errors => {
+        const e: Errors = {};
+        if (name.trim().length < 2) e.name = "Enter your name (at least 2 characters).";
+        if (!EMAIL_RE.test(email.trim())) e.email = "Enter a valid email address.";
+        if (phone.trim() && !PHONE_RE.test(phone.trim())) e.phone = "Enter a valid phone number or leave it empty.";
+        return e;
+    };
+
     const brief = {
         packageName: selected?.name ?? "",
-        price: selected?.startingPrice,
-        tier,
-        addons,
+        tier: "",
+        addons: [] as string[],
         name: name.trim(),
         email: email.trim(),
         phone: phone.trim(),
         timeline,
-        requirements: requirements.trim(),
+        callTime: call ? formatCall(call) : "",
+        requirements: `${sector ? `Sector: ${sector}\n\n` : ""}${requirements.trim()}`,
     };
     const mailto = buildBriefMailto(brief);
 
-    const submit = async (e: React.FormEvent<HTMLFormElement>) => {
-        e.preventDefault();
+    const submit = async () => {
         if (status === "submitting") return;
-        const found = validate(values);
+        const found = youErrors();
+        if (!aboutOk) found.requirements = "Describe the project in at least 10 characters.";
+        setErrors(found);
         if (Object.keys(found).length) {
-            setTouched({ package: true, tier: true, name: true, email: true, phone: true, timeline: true, requirements: true });
-            const order = ["package", "tier", "name", "email", "phone", "timeline", "requirements"] as const;
-            const first = order.find((k) => found[k]);
-            if (first) {
-                const el = formRef.current?.querySelector<HTMLElement>(`[data-field="${first}"]`);
-                el?.focus();
-            }
+            if (found.requirements) go(2);
             return;
         }
         setStatus("submitting");
@@ -156,12 +175,12 @@ export default function Contact() {
                 body: JSON.stringify({
                     package: pkg,
                     packageName: selected?.name,
-                    tier,
-                    addons,
+                    sector,
                     name,
                     email,
                     phone,
                     timeline,
+                    callTime: call,
                     requirements,
                     website,
                 }),
@@ -172,7 +191,9 @@ export default function Contact() {
                 return;
             }
             if (res.status === 400 && data.errors) {
-                setServerErrors(data.errors);
+                setErrors(data.errors);
+                const first = Object.keys(data.errors).map((k) => STEP_OF[k] ?? 4).sort()[0];
+                go(first ?? 4);
                 setStatus("idle");
                 return;
             }
@@ -186,51 +207,78 @@ export default function Contact() {
         }
     };
 
+    const next = () => {
+        if (step === 2 && !aboutOk) {
+            setErrors((e) => ({ ...e, requirements: "Describe the project in at least 10 characters." }));
+            return;
+        }
+        if (step === STEPS.length - 1) {
+            void submit();
+            return;
+        }
+        go(step + 1);
+    };
+
     const reset = () => {
         setPkg("");
-        setTier("");
-        setAddons([]);
+        setSector("");
+        setRequirements("");
+        setTimeline("");
+        setCallTime("");
         setName("");
         setEmail("");
         setPhone("");
-        setTimeline("");
-        setRequirements("");
-        setTouched({});
-        setServerErrors({});
+        setErrors({});
         setStatus("idle");
+        setDir(-1);
+        setStep(0);
     };
 
-    const handleBackToTop = (e: React.MouseEvent<HTMLAnchorElement>) => {
-        const mainEl = document.getElementById("main");
-        if (!mainEl) return;
-        e.preventDefault();
-        const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-        if (lenis && !reduce) {
-            lenis.scrollTo(0, { onComplete: () => mainEl.focus({ preventScroll: true }) });
-        } else {
-            window.scrollTo({ top: 0, behavior: "auto" });
-            mainEl.focus({ preventScroll: true });
+    // Number keys pick an answer on the choice steps; Enter moves on (Ctrl/Cmd+Enter inside the text box).
+    const onKey = (e: React.KeyboardEvent<HTMLDivElement>) => {
+        const t = e.target as HTMLElement;
+        const typing = t.tagName === "INPUT" || t.tagName === "TEXTAREA";
+        if (!typing && /^[1-9]$/.test(e.key)) {
+            const i = Number(e.key) - 1;
+            if (step === 0 && i <= QUICK.length) {
+                e.preventDefault();
+                pickThenNext(() => setPkg(i === QUICK.length ? "" : QUICK[i].id));
+            } else if (step === 1 && i < SECTORS.length) {
+                e.preventDefault();
+                pickThenNext(() => setSector(SECTORS[i]));
+            }
+            return;
+        }
+        if (e.key === "Enter" && (t.tagName !== "TEXTAREA" || e.metaKey || e.ctrlKey) && t.tagName !== "BUTTON") {
+            e.preventDefault();
+            next();
         }
     };
 
     const instagram = SOCIAL_LINKS.find((s) => s.icon === "instagram");
     const summaryRows: [string, string][] = [
-        ["Package", selected?.name ?? "Not chosen yet"],
-        ["Starting price", selected?.startingPrice ? `From ${selected.startingPrice}` : "Pick a package"],
-        ["Tier", tier || "Not chosen yet"],
-        ["Add-ons", addons.length ? addons.join(", ") : "None"],
-        ["Timeline", timeline || "Not chosen yet"],
+        ["Building", selected?.name ?? (step > 0 ? "Not sure yet" : "Not chosen yet")],
+        ["For", sector || "Not chosen yet"],
+        ["Timeline", timeline || "Flexible"],
+        ["Call", call ? formatCall(call) : "No time picked"],
         ["Payment", "50% advance, 50% on delivery"],
     ];
 
+    const fieldErr = (k: Field) =>
+        errors[k] ? (
+            <p id={`err-${k}`} className="m-0 mt-2 font-sans text-[14px] text-[#b4232c]">
+                {errors[k]}
+            </p>
+        ) : null;
+
     return (
-        <section id="contact" aria-labelledby="contact-heading" className="bg-bg text-fg">
-            <div className="mx-auto w-full max-w-[2400px] px-4 pb-12 pt-16 sm:px-6 sm:pt-20 lg:px-10 lg:pb-16 lg:pt-28">
+        <section id="contact" aria-labelledby="contact-heading" className="text-fg">
+            <div className="mx-auto w-full max-w-[2400px] px-4 pb-12 pt-16 sm:px-6 sm:pt-20 lg:px-10 lg:pb-20 lg:pt-28">
                 <div className="flex flex-wrap items-end justify-between gap-6">
                     <div className="min-w-0">
-                        <SectionTitle id="contact-heading" text="Send the brief for your project" />
+                        <SectionTitle id="contact-heading" text="Book a call about your project" />
                         <p className="m-0 mt-5 max-w-[60ch] font-sans text-[16px] leading-[1.6] text-muted">
-                            Pick a package, a tier and a timeline, then tell me what you need. I read every brief myself.
+                            Five quick questions, about a minute. Only your name, email and a line about the project are required.
                         </p>
                     </div>
                     <span aria-hidden="true" className="font-index text-index leading-[0.9] text-fg tabular-nums">
@@ -245,281 +293,203 @@ export default function Contact() {
                                 ref={successRef}
                                 tabIndex={-1}
                                 role="status"
-                                className="rounded-[20px] border border-rule bg-surface p-6 outline-none focus-visible:outline-2 focus-visible:outline-ring sm:p-8"
+                                className="confirm flex flex-col items-center rounded-[28px] border border-hair bg-surface px-6 py-12 text-center outline-none focus-visible:outline-2 focus-visible:outline-ring sm:px-10 sm:py-16"
                             >
-                                <h3 className="m-0 font-display text-[1.5rem] font-bold leading-tight text-fg">Brief received</h3>
-                                <p className="m-0 mt-3 font-sans text-[16px] leading-[1.6] text-fg">
-                                    Your brief for {selected?.name ?? "your project"} is in my inbox. I will reply to {email.trim()}.
+                                <svg className="confirm-mark" viewBox="0 0 72 72" width="72" height="72" aria-hidden="true">
+                                    <circle className="confirm-ring" cx="36" cy="36" r="32" />
+                                    <path className="confirm-tick" d="M22 37.5l9.5 9.5L51 27" />
+                                </svg>
+                                <h3 className="confirm-line m-0 mt-6 font-display text-[clamp(1.75rem,3vw,2.25rem)] font-semibold leading-tight tracking-[-0.02em] text-fg" style={{ ["--d" as string]: "560ms" }}>
+                                    {call ? "Your call is requested" : "Brief received"}
+                                </h3>
+                                {call ? (
+                                    <p className="confirm-line m-0 mt-4 inline-flex items-center gap-2 rounded-full bg-surface-2 px-4 py-2 font-sans text-[15px] font-semibold text-fg tabular-nums" style={{ ["--d" as string]: "660ms" }}>
+                                        {formatCall(call)}
+                                    </p>
+                                ) : null}
+                                <p className="confirm-line m-0 mt-4 max-w-[42ch] font-sans text-[16px] leading-[1.6] text-muted" style={{ ["--d" as string]: "760ms" }}>
+                                    {call
+                                        ? `I will confirm the time by email at ${email.trim()}. Your brief came with it.`
+                                        : `Your brief is in my inbox. I will reply to ${email.trim()}.`}
                                 </p>
-                                <button type="button" onClick={reset} className="btn btn-secondary mt-6 cursor-pointer">
-                                    <BtnLabel>Send another brief</BtnLabel>
-                                </button>
+                                <div className="confirm-line mt-8" style={{ ["--d" as string]: "860ms" }}>
+                                    <Button variant="secondary" icon="none" onClick={reset}>
+                                        Send another brief
+                                    </Button>
+                                </div>
                             </div>
                         ) : (
-                            <form ref={formRef} noValidate onSubmit={submit} className="space-y-8" aria-busy={status === "submitting"}>
-                                {/* Step 1 */}
-                                <fieldset className="m-0 min-w-0 border-0 p-0" disabled={status === "submitting"}>
-                                    <legend className={`${LABEL} float-left w-full`}>Step 1 of 3: Package</legend>
-                                    <div className="clear-left flex flex-wrap gap-2.5" role="radiogroup" aria-describedby="err-package">
-                                        {PACKAGES.map((p, i) => (
-                                            <label key={p.id} className="inline-flex max-w-full">
-                                                <input
-                                                    type="radio"
-                                                    name="package"
-                                                    value={p.id}
-                                                    checked={pkg === p.id}
-                                                    data-field={i === 0 || pkg === p.id ? "package" : undefined}
-                                                    onChange={() => choosePackage(p.id)}
-                                                    onBlur={() => touch("package")}
-                                                    className="peer sr-only"
-                                                />
-                                                <span className={CHIP}>{p.name}</span>
-                                            </label>
-                                        ))}
-                                    </div>
-                                    <FieldError id="err-package" msg={errors.package} />
-                                </fieldset>
+                            <div className="quest rounded-[28px] border border-hair bg-surface p-5 sm:p-8" onKeyDown={onKey} aria-busy={status === "submitting"}>
+                                {/* Progress: one segment per question, filled as you go. */}
+                                <div className="flex items-center justify-between gap-4">
+                                    <p className="m-0 font-sans text-[13px] font-semibold text-muted tabular-nums">
+                                        Step {step + 1} of {STEPS.length}
+                                    </p>
+                                    {step > 0 ? (
+                                        <button type="button" onClick={() => go(step - 1)} className="quest-back">
+                                            <ArrowLeft size={16} aria-hidden="true" /> Back
+                                        </button>
+                                    ) : null}
+                                </div>
+                                <div
+                                    className="mt-3 grid gap-1.5"
+                                    style={{ gridTemplateColumns: `repeat(${STEPS.length}, 1fr)` }}
+                                    role="progressbar"
+                                    aria-valuemin={1}
+                                    aria-valuemax={STEPS.length}
+                                    aria-valuenow={step + 1}
+                                    aria-label="Booking progress"
+                                >
+                                    {STEPS.map((s, i) => (
+                                        <span key={s} className="quest-seg" data-on={i <= step || undefined} />
+                                    ))}
+                                </div>
 
-                                {/* Step 2 */}
-                                <fieldset className="m-0 min-w-0 border-0 p-0" disabled={status === "submitting"}>
-                                    <legend className={`${LABEL} float-left w-full`}>Step 2 of 3: Tier and add-ons</legend>
-                                    <div className="clear-left flex flex-wrap gap-2.5" role="radiogroup" aria-label="Tier" aria-describedby="err-tier">
-                                        {TIERS.map((t, i) => (
-                                            <label key={t} className="inline-flex max-w-full">
-                                                <input
-                                                    type="radio"
-                                                    name="tier"
-                                                    value={t}
-                                                    checked={tier === t}
-                                                    data-field={i === 0 ? "tier" : undefined}
-                                                    onChange={() => setTier(t)}
-                                                    onBlur={() => touch("tier")}
-                                                    className="peer sr-only"
-                                                />
-                                                <span className={CHIP}>{t}</span>
-                                            </label>
-                                        ))}
-                                    </div>
-                                    <FieldError id="err-tier" msg={errors.tier} />
-                                    <p className="m-0 mb-2 mt-3 font-mono text-[12px] uppercase tracking-[0.04em] text-muted">Optional add-ons</p>
-                                    <div className="flex flex-wrap gap-2.5">
-                                        {ADDONS.map((a) => (
-                                            <label key={a} className="inline-flex max-w-full">
-                                                <input
-                                                    type="checkbox"
-                                                    name="addons"
-                                                    value={a}
-                                                    checked={addons.includes(a)}
-                                                    onChange={(e) =>
-                                                        setAddons((cur) => (e.target.checked ? [...cur, a] : cur.filter((x) => x !== a)))
-                                                    }
-                                                    className="peer sr-only"
-                                                />
-                                                <span className={CHIP}>
-                                                    <span aria-hidden="true">+</span> {a}
-                                                </span>
-                                            </label>
-                                        ))}
-                                    </div>
-                                </fieldset>
+                                <div key={step} className={dir === 1 ? "quest-in-next" : "quest-in-back"}>
+                                    <h3 ref={headRef} tabIndex={-1} className="m-0 mt-8 font-display text-[clamp(1.5rem,3vw,2.25rem)] font-semibold leading-[1.1] tracking-[-0.02em] text-fg outline-none">
+                                        {STEPS[step]}
+                                    </h3>
 
-                                {/* Step 3 */}
-                                <fieldset className="m-0 min-w-0 border-0 p-0" disabled={status === "submitting"}>
-                                    <legend className={`${LABEL} float-left w-full`}>Step 3 of 3: Your details</legend>
-                                    <div className="clear-left grid grid-cols-1 gap-x-5 gap-y-1 sm:grid-cols-2">
-                                        <div className="min-w-0">
-                                            <label htmlFor="ob-name" className={LABEL}>Name or company</label>
-                                            <input
-                                                id="ob-name"
-                                                data-field="name"
-                                                autoComplete="name"
-                                                value={name}
-                                                maxLength={100}
-                                                onChange={(e) => setName(e.target.value)}
-                                                onBlur={() => touch("name")}
-                                                aria-invalid={!!errors.name}
-                                                aria-describedby="err-name"
-                                                className={INPUT}
-                                            />
-                                            <FieldError id="err-name" msg={errors.name} />
+                                    {step === 0 ? (
+                                        <div role="radiogroup" aria-label="What are we building" className="mt-6 grid grid-cols-2 gap-2.5">
+                                            {QUICK.map((q, i) => (
+                                                <Choice key={q.id} n={i + 1} label={q.label} on={pkg === q.id} onPick={() => pickThenNext(() => setPkg(q.id))} />
+                                            ))}
+                                            <Choice n={QUICK.length + 1} label="Not sure yet" on={false} onPick={() => pickThenNext(() => setPkg(""))} wide />
                                         </div>
-                                        <div className="min-w-0">
-                                            <label htmlFor="ob-email" className={LABEL}>Email</label>
-                                            <input
-                                                id="ob-email"
-                                                data-field="email"
-                                                type="email"
-                                                autoComplete="email"
-                                                value={email}
-                                                maxLength={200}
-                                                onChange={(e) => setEmail(e.target.value)}
-                                                onBlur={() => touch("email")}
-                                                aria-invalid={!!errors.email}
-                                                aria-describedby="err-email"
-                                                className={INPUT}
-                                            />
-                                            <FieldError id="err-email" msg={errors.email} />
+                                    ) : null}
+
+                                    {step === 1 ? (
+                                        <div role="radiogroup" aria-label="Who is it for" className="mt-6 grid grid-cols-2 gap-2.5">
+                                            {SECTORS.map((s, i) => (
+                                                <Choice key={s} n={i + 1} label={s} on={sector === s} onPick={() => pickThenNext(() => setSector(s))} wide={i === SECTORS.length - 1} />
+                                            ))}
                                         </div>
-                                        <div className="min-w-0">
-                                            <label htmlFor="ob-phone" className={LABEL}>WhatsApp or phone (optional)</label>
-                                            <input
-                                                id="ob-phone"
-                                                data-field="phone"
-                                                type="tel"
-                                                autoComplete="tel"
-                                                value={phone}
-                                                maxLength={30}
-                                                onChange={(e) => setPhone(e.target.value)}
-                                                onBlur={() => touch("phone")}
-                                                aria-invalid={!!errors.phone}
-                                                aria-describedby="err-phone"
-                                                className={INPUT}
-                                            />
-                                            <FieldError id="err-phone" msg={errors.phone} />
-                                        </div>
-                                        <div className="min-w-0">
-                                            <label htmlFor="ob-timeline" className={LABEL}>Timeline</label>
-                                            <select
-                                                id="ob-timeline"
-                                                data-field="timeline"
-                                                value={timeline}
-                                                onChange={(e) => setTimeline(e.target.value)}
-                                                onBlur={() => touch("timeline")}
-                                                aria-invalid={!!errors.timeline}
-                                                aria-describedby="err-timeline"
-                                                className={`${INPUT} cursor-pointer`}
-                                            >
-                                                <option value="">Choose a timeline</option>
-                                                {TIMELINES.map((t) => (
-                                                    <option key={t} value={t}>{t}</option>
-                                                ))}
-                                            </select>
-                                            <FieldError id="err-timeline" msg={errors.timeline} />
-                                        </div>
-                                        <div className="min-w-0 sm:col-span-2">
-                                            <label htmlFor="ob-req" className={LABEL}>Requirements</label>
+                                    ) : null}
+
+                                    {step === 2 ? (
+                                        <div className="mt-6">
+                                            <label htmlFor="ob-req" className={LABEL}>
+                                                What should it do, who is it for? Links help.
+                                            </label>
                                             <textarea
                                                 id="ob-req"
-                                                data-field="requirements"
                                                 rows={5}
                                                 value={requirements}
                                                 maxLength={2000}
-                                                onChange={(e) => setRequirements(e.target.value)}
-                                                onBlur={() => touch("requirements")}
+                                                onChange={(e) => {
+                                                    setRequirements(e.target.value);
+                                                    if (errors.requirements) setErrors((x) => ({ ...x, requirements: undefined }));
+                                                }}
                                                 aria-invalid={!!errors.requirements}
-                                                aria-describedby="err-req"
-                                                placeholder="What should it do, who is it for, any links or references?"
+                                                aria-describedby={errors.requirements ? "err-requirements" : undefined}
+                                                placeholder="A booking site for my clinic with online appointments..."
                                                 className={INPUT}
                                             />
-                                            <FieldError id="err-req" msg={errors.requirements} />
+                                            <div className="mt-2 flex items-center justify-between font-sans text-[13px] text-muted tabular-nums">
+                                                <span>{aboutOk ? "Good to go" : `${Math.max(0, 10 - requirements.trim().length)} more characters`}</span>
+                                                <span>{requirements.length}/2000</span>
+                                            </div>
+                                            {fieldErr("requirements")}
+                                            <p className={`${LABEL} mt-6`}>When do you need it?</p>
+                                            <div role="radiogroup" aria-label="Timeline" className="flex flex-wrap gap-2">
+                                                {TIMELINES.map((t) => (
+                                                    <button key={t} type="button" role="radio" aria-checked={timeline === t} onClick={() => setTimeline(timeline === t ? "" : t)} className="quest-pill">
+                                                        {t}
+                                                    </button>
+                                                ))}
+                                            </div>
                                         </div>
-                                        {/* Honeypot: hidden from people and assistive tech, bots fill it. */}
-                                        <div aria-hidden="true" className="absolute -left-[9999px] h-0 w-0 overflow-hidden">
-                                            <label>
-                                                Website
-                                                <input tabIndex={-1} autoComplete="off" value={website} onChange={(e) => setWebsite(e.target.value)} />
-                                            </label>
+                                    ) : null}
+
+                                    {step === 3 ? (
+                                        <div className="mt-6">
+                                            <CallPicker value={callTime} onChange={setCallTime} />
                                         </div>
-                                    </div>
-                                </fieldset>
+                                    ) : null}
+
+                                    {step === 4 ? (
+                                        <div className="mt-6 grid gap-4 sm:grid-cols-2">
+                                            <div className="min-w-0 sm:col-span-2">
+                                                <label htmlFor="ob-name" className={LABEL}>Name or company</label>
+                                                <input id="ob-name" autoComplete="name" value={name} maxLength={100} onChange={(e) => setName(e.target.value)} aria-invalid={!!errors.name} aria-describedby={errors.name ? "err-name" : undefined} className={INPUT} />
+                                                {fieldErr("name")}
+                                            </div>
+                                            <div className="min-w-0">
+                                                <label htmlFor="ob-email" className={LABEL}>Email</label>
+                                                <input id="ob-email" type="email" autoComplete="email" value={email} maxLength={200} onChange={(e) => setEmail(e.target.value)} aria-invalid={!!errors.email} aria-describedby={errors.email ? "err-email" : undefined} className={INPUT} />
+                                                {fieldErr("email")}
+                                            </div>
+                                            <div className="min-w-0">
+                                                <label htmlFor="ob-phone" className={LABEL}>WhatsApp or phone (optional)</label>
+                                                <input id="ob-phone" type="tel" autoComplete="tel" value={phone} maxLength={30} onChange={(e) => setPhone(e.target.value)} aria-invalid={!!errors.phone} aria-describedby={errors.phone ? "err-phone" : undefined} className={INPUT} />
+                                                {fieldErr("phone")}
+                                            </div>
+                                            {/* Honeypot: hidden from people and assistive tech, bots fill it. */}
+                                            <div aria-hidden="true" className="absolute -left-[9999px] h-0 w-0 overflow-hidden">
+                                                <label>
+                                                    Website
+                                                    <input tabIndex={-1} autoComplete="off" value={website} onChange={(e) => setWebsite(e.target.value)} />
+                                                </label>
+                                            </div>
+                                        </div>
+                                    ) : null}
+                                </div>
 
                                 {status === "error" ? (
-                                    <div
-                                        ref={errorRef}
-                                        tabIndex={-1}
-                                        role="alert"
-                                        className="rounded-[14px] border border-rule bg-surface p-4 outline-none focus-visible:outline-2 focus-visible:outline-ring"
-                                    >
-                                        <p className="m-0 font-sans text-[15px] leading-[1.5] text-fg">
-                                            {errorMsg} Your answers are still here. Send the same brief from your email app.
-                                        </p>
-                                        <a href={mailto} className="btn btn-primary mt-3 cursor-pointer">
-                                            <BtnLabel>Email this brief now</BtnLabel>
-                                            <Asterisk />
-                                        </a>
+                                    <div ref={errorRef} tabIndex={-1} role="alert" className="mt-6 rounded-[14px] border border-rule bg-panel p-4 outline-none focus-visible:outline-2 focus-visible:outline-ring">
+                                        <p className="m-0 font-sans text-[15px] leading-[1.5] text-fg">{errorMsg} Your answers are still here. Send the same brief from your email app.</p>
+                                        <Button href={mailto} icon="external" className="mt-3">
+                                            Email this brief now
+                                        </Button>
                                     </div>
                                 ) : null}
 
-                                <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
-                                    <Magnetic className="!block w-full sm:!inline-block sm:w-auto">
-                                    <button type="submit" disabled={status === "submitting"} className="btn btn-primary w-full cursor-pointer sm:w-auto">
-                                        {status === "submitting" ? (
-                                            <span className="label-blur-in">Sending your brief…</span>
-                                        ) : (
-                                            <>
-                                                <BtnLabel>Send this brief</BtnLabel>
-                                                <Asterisk />
-                                            </>
-                                        )}
-                                    </button>
-                                    </Magnetic>
-                                    <a href={mailto} className="btn btn-secondary w-full cursor-pointer sm:w-auto">
-                                        <BtnLabel>Email it instead</BtnLabel>
-                                        <Asterisk />
-                                    </a>
+                                {/* Choice steps move on by themselves; the others need a button. */}
+                                <div className="mt-8 flex flex-wrap items-center gap-3">
+                                    {step >= 2 ? (
+                                        <Button size="lg" magnetic={step === STEPS.length - 1} loading={status === "submitting"} onClick={next} className="w-full sm:w-auto">
+                                            {step === STEPS.length - 1 ? (status === "submitting" ? "Sending…" : call ? "Book the call" : "Send the brief") : step === 3 && !call ? "Skip for now" : "Continue"}
+                                        </Button>
+                                    ) : (
+                                        <Button variant="ghost" icon="none" onClick={() => go(step + 1)}>
+                                            Skip this question
+                                        </Button>
+                                    )}
+                                    <span className="hidden font-sans text-[13px] text-muted fine:inline">
+                                        {step < 2 ? "Tip: press a number to answer" : "Press Enter to continue"}
+                                    </span>
                                 </div>
-                            </form>
+                            </div>
                         )}
                     </div>
 
                     <aside aria-label="Brief summary" className="min-w-0 lg:col-span-5">
                         <div className="rounded-[20px] border border-hair bg-surface p-6 sm:p-8 lg:sticky lg:top-24">
-                            <h3 className="m-0 font-mono text-[12px] font-semibold uppercase tracking-[0.08em] text-muted">Brief summary</h3>
+                            <h3 className="m-0 font-sans text-[13px] font-semibold text-muted">Your brief so far</h3>
                             <dl className="m-0 mt-5 space-y-4" aria-live="polite">
                                 {summaryRows.map(([k, v]) => (
                                     <div key={k} className="flex flex-col gap-1 border-b border-hair pb-4 last:border-b-0 last:pb-0">
-                                        <dt className="font-mono text-[12px] uppercase tracking-[0.04em] text-muted">{k}</dt>
+                                        <dt className="font-sans text-[13px] text-muted">{k}</dt>
                                         <dd className="m-0 font-display text-[1.125rem] font-semibold leading-snug text-fg [overflow-wrap:anywhere]">{v}</dd>
                                     </div>
                                 ))}
                             </dl>
                             <p className="m-0 mt-5 font-sans text-[14px] leading-[1.5] text-muted">
-                                The price is a starting point. The final quote follows after I read your brief. Add-ons are quoted separately.
+                                Every build is quoted after a short call. Pick a time and I will confirm it by email.
                             </p>
                             <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
-                                <a href={instagram ? INSTAGRAM_DM : "#"} target="_blank" rel="noopener noreferrer" className="btn btn-secondary cursor-pointer">
-                                    <BtnLabel>DM @iamsachindada</BtnLabel>
-                                    <Asterisk />
-                                </a>
-                                <a href={`mailto:${CONTACT_EMAIL}`} className="btn btn-secondary cursor-pointer [overflow-wrap:anywhere]">
-                                    <BtnLabel>Email me directly</BtnLabel>
-                                    <Asterisk />
-                                </a>
+                                <Button href={instagram ? INSTAGRAM_DM : "#"} target="_blank" variant="secondary" icon="external">
+                                    DM @iamsachindada
+                                </Button>
+                                <Button href={`mailto:${CONTACT_EMAIL}`} variant="secondary">
+                                    Email me directly
+                                </Button>
                             </div>
                         </div>
                     </aside>
                 </div>
 
-                <div className="mt-12 border-t border-hair pt-6">
-                    <p className="m-0 mb-3 font-mono text-[12px] uppercase tracking-[0.04em] text-muted">Elsewhere</p>
-                    <ul className="m-0 flex list-none flex-wrap items-center gap-x-2 gap-y-1 p-0">
-                        {SOCIAL_LINKS.map((social) => (
-                            <li key={social.name}>
-                                <a
-                                    href={social.url}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="btn-link inline-flex min-h-[44px] cursor-pointer items-center px-2 font-mono text-[13px]"
-                                >
-                                    <span className="link-underline">{social.name}</span>
-                                    <Asterisk />
-                                </a>
-                            </li>
-                        ))}
-                    </ul>
-                </div>
-
-                <footer className="mt-8 flex flex-col gap-3 border-t border-rule pt-6 sm:flex-row sm:items-center sm:justify-between">
-                    <p className="m-0 font-mono text-[13px] tracking-[0.02em] text-muted">© 2026 Sachidananda Mallick</p>
-                    <a
-                        href="#main"
-                        onClick={handleBackToTop}
-                        className="btn-link inline-flex min-h-[44px] w-fit cursor-pointer items-center font-mono text-[13px]"
-                    >
-                        <span className="link-underline">Back to top</span>
-                    </a>
-                </footer>
-                <FooterWordmark />
             </div>
         </section>
     );

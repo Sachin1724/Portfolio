@@ -56,8 +56,7 @@ const personJsonLd = {
 
 export const viewport: Viewport = {
     themeColor: [
-        { media: "(prefers-color-scheme: light)", color: "#F0EFE0" },
-        { media: "(prefers-color-scheme: dark)", color: "#0A0A0A" },
+        { media: "(prefers-color-scheme: light)", color: "#F5F5F7" },
     ],
     colorScheme: "light dark",
 };
@@ -101,11 +100,6 @@ export default function RootLayout({
                 <script
                     dangerouslySetInnerHTML={{
                         __html: `try{if(!matchMedia("(prefers-reduced-motion: reduce)").matches&&!sessionStorage.getItem("pl"))document.documentElement.dataset.preload="on"}catch(e){}`,
-                    }}
-                />
-                <script
-                    dangerouslySetInnerHTML={{
-                        __html: `try{var t=localStorage.getItem("theme");if(t!=="light"&&t!=="dark")t="light";document.documentElement.dataset.theme=t}catch(e){document.documentElement.dataset.theme="light"}`,
                     }}
                 />
                 <a href="#main" className="skip-link">

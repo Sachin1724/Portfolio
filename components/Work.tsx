@@ -1,5 +1,6 @@
 "use client";
 
+import gsap from "gsap";
 import { useGSAP } from "@gsap/react";
 import { useLenis } from "lenis/react";
 import Image from "next/image";
@@ -9,8 +10,8 @@ import { prefersReducedMotion, registerSwissMotion, revealOnScroll } from "@/lib
 import type { Project } from "@/types";
 import { useContent } from "./ContentProvider";
 import SectionTitle from "./SectionTitle";
-import CountUp from "./CountUp";
-import Asterisk from "./Asterisk";
+import { ArrowUpRight } from "lucide-react";
+import Button from "./Button";
 import VideoDialog from "./VideoDialog";
 
 registerSwissMotion();
@@ -22,7 +23,7 @@ const TABS: Array<{ id: Tab; label: string }> = [
     { id: "media", label: "Video & Media Archive" },
 ];
 
-/** The Skyro client logo stands in for a screenshot (no site capture exists). */
+/** Fallback when a project has no page capture. */
 const LOGO_IMAGES: Record<string, string> = { skyro: "/assets/images/clients/skyro-logo.png" };
 
 const FOCUSABLE = "a[href], button:not([disabled])";
@@ -38,6 +39,45 @@ function linksOf(p: Project): Array<{ url: string; label: string }> {
 }
 
 const host = (url: string) => url.replace(/^https?:\/\//, "").replace(/\/$/, "");
+
+/**
+ * Browser-framed page capture that scrolls on hover and opens the live site on click.
+ * A capture, not an iframe: skyrostore.in sends X-Frame-Options: DENY, and captures keep the page light.
+ */
+function SitePreview({ url, src, alt, sizes, aspect = "aspect-[16/10]" }: { url: string; src: string; alt: string; sizes: string; aspect?: string }) {
+    return (
+        <a
+            href={url}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={`Open ${host(url)} (opens in a new tab)`}
+            className="group/preview block overflow-hidden rounded-[14px] border border-black/10 bg-white no-underline"
+        >
+            <span className="flex items-center gap-1.5 border-b border-black/10 bg-[#f3f4f6] px-3 py-2">
+                <span className="size-2 rounded-full bg-black/20" />
+                <span className="size-2 rounded-full bg-black/20" />
+                <span className="size-2 rounded-full bg-black/20" />
+                <span className="ml-2 truncate font-sans text-[12px] text-black/55">{host(url)}</span>
+                <span className="ml-2 inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-600/10 px-2 py-0.5 font-sans text-[11px] font-semibold text-emerald-700">
+                    <span className="size-1.5 rounded-full bg-emerald-600" aria-hidden="true" />
+                    Live
+                </span>
+                <span className="ml-auto font-sans text-[12px] font-medium text-black/55 opacity-0 transition-opacity duration-200 group-hover/preview:opacity-100 group-focus-visible/preview:opacity-100">
+                    Open live site
+                </span>
+            </span>
+            <span className={`relative block w-full ${aspect}`}>
+                <Image
+                    src={src}
+                    alt={alt}
+                    fill
+                    sizes={sizes}
+                    className="object-cover object-top transition-[object-position] duration-[2400ms] ease-in-out fine:group-hover/preview:object-bottom group-focus-visible/preview:object-bottom motion-reduce:transition-none"
+                />
+            </span>
+        </a>
+    );
+}
 
 /** Section 01: header band, asymmetric proof bento, filterable Noir strip, detail drawer. */
 export default function Work() {
@@ -61,13 +101,28 @@ export default function Work() {
     const videoRef = useRef(video);
     videoRef.current = video;
 
-    useGSAP(() => root.current && revealOnScroll(root.current), { scope: root });
+    useGSAP(
+        () => {
+            if (!root.current) return;
+            revealOnScroll(root.current);
+            if (prefersReducedMotion()) return;
+            // Container scroll (Aceternity, ported to GSAP): the Skyro frame tilts back to flat as it scrolls in.
+            const tilt = root.current.querySelector("[data-tilt]");
+            if (tilt) {
+                gsap.fromTo(
+                    tilt,
+                    { rotateX: 18, scale: 0.92, transformOrigin: "50% 100%" },
+                    { rotateX: 0, scale: 1, ease: "none", scrollTrigger: { trigger: tilt, start: "top 95%", end: "top 45%", scrub: 0.6 } }
+                );
+            }
+        },
+        { scope: root }
+    );
 
     const byId = (id: string) => dev.find((p) => p.id === id);
     const skyro = byId("skyro");
     const dristy = byId("dristy-marketplace");
     const odia = byId("odia-iamsoubh");
-    const solaris = byId("1") ?? dev.find((p) => p.title === "Solaris");
     const items = tab === "dev" ? dev : media;
 
     const openDrawer = (p: Project, e: React.MouseEvent<HTMLElement>) => {
@@ -150,8 +205,6 @@ export default function Work() {
         .filter((c) => !["Skyro Private Limited", "odia.iamsoubh.com", "Dristy Marketplace"].includes(c.name))
         .map((c) => c.name);
 
-    const detailBtn =
-        "inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-current px-4 font-mono text-[12px] uppercase tracking-[0.08em] transition-colors duration-200";
 
     const selEmbed = sel && (sel.link || sel.video_url) ? parseEmbed((sel.link || sel.video_url) as string) : null;
     const selLinks = sel ? linksOf(sel) : [];
@@ -187,19 +240,30 @@ export default function Work() {
                             data-ground="ink"
                             className="tile flex min-w-0 flex-col justify-between gap-8 rounded-[28px] border border-white/10 bg-ink p-6 text-snow sm:p-8 lg:col-span-5"
                         >
-                            <div className="relative h-24 w-40">
-                                <Image src={LOGO_IMAGES.skyro} alt="Skyro Private Limited logo" fill sizes="160px" className="object-contain object-left" />
-                            </div>
+                            {skyro.live_url ? (
+                                <div className="[perspective:1200px]">
+                                    <div data-tilt className="will-change-transform">
+                                        <SitePreview url={skyro.live_url} src="/assets/images/work/skyro.png" alt="Skyrostore home page" sizes="(min-width: 1024px) 40vw, 100vw" />
+                                    </div>
+                                </div>
+                            ) : (
+                                <div className="relative h-24 w-40">
+                                    <Image src={LOGO_IMAGES.skyro} alt="Skyro Private Limited logo" fill sizes="160px" className="object-contain object-left" />
+                                </div>
+                            )}
                             <div>
                                 <h3 className="m-0 font-display text-[1.75rem] font-semibold leading-tight">{skyro.title}</h3>
-                                <p className="mb-0 mt-3 max-w-[44ch] font-sans text-[15px] leading-[1.6] text-snow/75">{skyro.type}</p>
-                                <button
-                                    type="button"
-                                    onClick={(e) => openDrawer(skyro, e)}
-                                    className={`${detailBtn} mt-6 text-snow fine:hover:bg-lime fine:hover:text-ink`}
-                                >
-                                    Read the brief <Asterisk />
-                                </button>
+                                <p className="mb-0 mt-3 max-w-[44ch] font-sans text-[15px] leading-[1.6] text-snow/75">{skyro.description}</p>
+                                <div className="mt-6 flex flex-wrap gap-2">
+                                    {skyro.live_url ? (
+                                        <Button href={skyro.live_url} target="_blank" variant="accent" size="sm" icon="external">
+                                            {host(skyro.live_url)}
+                                        </Button>
+                                    ) : null}
+                                    <Button variant="secondary" size="sm" onClick={(e) => openDrawer(skyro, e)}>
+                                        Read the brief
+                                    </Button>
+                                </div>
                             </div>
                         </article>
                     ) : null}
@@ -207,17 +271,11 @@ export default function Work() {
                     {dristy ? (
                         <article
                             data-reveal
-                            className="tile zoom-hover flex min-w-0 flex-col overflow-hidden rounded-[28px] border border-hair bg-surface lg:col-span-7"
+                            className="tile flex min-w-0 flex-col overflow-hidden rounded-[28px] border border-hair bg-surface lg:col-span-7"
                         >
-                            {imageOf(dristy) ? (
-                                <div className="zoom-img relative aspect-[16/8] w-full overflow-hidden border-b border-hair bg-surface-2">
-                                    <Image
-                                        src={imageOf(dristy)}
-                                        alt="Dristy Marketplace home page"
-                                        fill
-                                        sizes="(min-width: 1024px) 58vw, 100vw"
-                                        className="object-cover object-top"
-                                    />
+                            {imageOf(dristy) && dristy.live_url ? (
+                                <div className="p-3 pb-0 sm:p-4 sm:pb-0">
+                                    <SitePreview url={dristy.live_url} src={imageOf(dristy)} alt="Dristy Marketplace home page" sizes="(min-width: 1024px) 58vw, 100vw" aspect="aspect-[16/8]" />
                                 </div>
                             ) : null}
                             <div className="flex flex-1 flex-col gap-5 p-6 sm:p-8 md:flex-row md:items-end md:justify-between">
@@ -227,79 +285,65 @@ export default function Work() {
                                 </div>
                                 <div className="flex shrink-0 flex-wrap gap-2">
                                     {dristy.live_url ? (
-                                        <a
-                                            href={dristy.live_url}
-                                            target="_blank"
-                                            rel="noopener noreferrer"
-                                            className={`${detailBtn} bg-fg text-bg no-underline fine:hover:bg-lime fine:hover:text-ink`}
-                                        >
-                                            {host(dristy.live_url)} <Asterisk />
-                                        </a>
+                                        <Button href={dristy.live_url} target="_blank" size="sm" icon="external">
+                                            {host(dristy.live_url)}
+                                        </Button>
                                     ) : null}
-                                    <button type="button" onClick={(e) => openDrawer(dristy, e)} className={`${detailBtn} text-fg fine:hover:bg-surface-2`}>
+                                    <Button variant="secondary" size="sm" onClick={(e) => openDrawer(dristy, e)}>
                                         Details
-                                    </button>
+                                    </Button>
                                 </div>
                             </div>
                         </article>
                     ) : null}
 
-                    {odia || solaris ? (
+                    {odia ? (
                         <article
                             data-reveal="clip"
                             data-ground="paper"
-                            className="tile grid min-w-0 gap-6 rounded-[28px] bg-sage p-6 text-ink sm:grid-cols-2 sm:p-8 lg:col-span-6"
+                            className="tile grid min-w-0 items-end gap-6 rounded-[28px] bg-sage p-6 text-ink sm:grid-cols-2 sm:p-8 lg:col-span-6"
                         >
-                            {[odia, solaris].filter((p): p is Project => Boolean(p)).map((p) => (
-                                <div key={p.id} className="flex min-w-0 flex-col">
-                                    <h3 className="m-0 font-display text-[1.5rem] font-semibold leading-tight [overflow-wrap:anywhere]">{p.title}</h3>
-                                    <p className="m-0 mt-1 font-sans text-[14px] leading-snug text-ink/80">{p.type}</p>
-                                    {p.tech_stack?.length ? (
-                                        <ul className="m-0 mt-3 flex list-none flex-wrap gap-1.5 p-0">
-                                            {p.tech_stack.map((t) => (
-                                                <li key={t} className="rounded-full border border-ink/40 px-2.5 py-1 font-mono text-[12px] uppercase tracking-[0.04em]">
-                                                    {t}
-                                                </li>
-                                            ))}
-                                        </ul>
+                            {odia.live_url && imageOf(odia) ? (
+                                <SitePreview url={odia.live_url} src={imageOf(odia)} alt={`${odia.title} home page`} sizes="(min-width: 1024px) 24vw, 50vw" />
+                            ) : null}
+                            <div className="flex min-w-0 flex-col">
+                                <h3 className="m-0 font-display text-[1.5rem] font-semibold leading-tight [overflow-wrap:anywhere]">{odia.title}</h3>
+                                <p className="m-0 mt-2 font-sans text-[15px] leading-[1.55] text-ink/80">{odia.description || odia.type}</p>
+                                <div className="mt-6 flex flex-wrap gap-2">
+                                    {odia.live_url ? (
+                                        <Button href={odia.live_url} target="_blank" size="sm" icon="external" className="!bg-ink !text-snow">
+                                            Open site
+                                        </Button>
                                     ) : null}
-                                    <div className="mt-auto flex flex-wrap gap-2 pt-5">
-                                        {p.live_url ? (
-                                            <a
-                                                href={p.live_url}
-                                                target="_blank"
-                                                rel="noopener noreferrer"
-                                                className={`${detailBtn} bg-ink text-snow no-underline fine:hover:bg-ink-2`}
-                                            >
-                                                Open site <Asterisk />
-                                            </a>
-                                        ) : null}
-                                        <button type="button" onClick={(e) => openDrawer(p, e)} className={`${detailBtn} text-ink fine:hover:bg-ink fine:hover:text-snow`}>
-                                            Details
-                                        </button>
-                                    </div>
+                                    <Button variant="secondary" size="sm" onClick={(e) => openDrawer(odia, e)} className="!border-ink/40 !text-ink">
+                                        Details
+                                    </Button>
                                 </div>
-                            ))}
+                            </div>
                         </article>
                     ) : null}
 
                     <div
                         data-reveal
-                        data-ground="paper"
-                        className="tile flex min-h-[180px] min-w-0 flex-col justify-between rounded-[28px] bg-paper p-6 text-ink lg:col-span-3"
-                    >
-                        <p className="m-0 font-index text-[4rem] leading-none tabular-nums">
-                            <CountUp to={15} suffix="+" />
-                        </p>
-                        <p className="m-0 font-mono text-[12px] uppercase tracking-[0.08em]">Clients served</p>
-                    </div>
-                    <div
-                        data-reveal
                         data-ground="ink"
-                        className="tile flex min-h-[180px] min-w-0 flex-col justify-between rounded-[28px] border border-white/10 bg-ink-2 p-6 text-snow lg:col-span-3"
+                        className="tile flex min-h-[220px] min-w-0 flex-col justify-between gap-6 rounded-[28px] border border-white/10 bg-ink-2 p-6 text-snow sm:p-8 lg:col-span-6"
                     >
-                        <p className="m-0 font-index text-[2.5rem] leading-none">WEB / AND / WIN</p>
-                        <p className="m-0 font-mono text-[12px] uppercase tracking-[0.08em] text-snow/70">Custom builds on three platforms</p>
+                        <p className="m-0 max-w-[18ch] font-display text-[clamp(1.75rem,3vw,2.5rem)] font-semibold leading-[1.05] tracking-[-0.02em]">
+                            Want a site like these for your business?
+                        </p>
+                        <ul className="m-0 flex list-none flex-wrap gap-2 p-0">
+                            {["Healthcare", "Real estate", "E-commerce", "AI models", "Landing pages"].map((t) => (
+                                <li key={t} className="rounded-full border border-white/20 px-3 py-1.5 font-sans text-[13px] text-snow/85">
+                                    {t}
+                                </li>
+                            ))}
+                        </ul>
+                        <div className="flex flex-wrap items-center gap-4">
+                            <Button href="#contact" variant="accent">
+                                Book a call
+                            </Button>
+                            <p className="m-0 font-sans text-[14px] text-snow/70">Quoted after a short call. Work starts within 24 hours of the advance.</p>
+                        </div>
                     </div>
                 </div>
 
@@ -409,7 +453,7 @@ export default function Work() {
                                             <span className="flex flex-col gap-1 border-t border-white/10 p-4">
                                                 <span className="flex items-center justify-between gap-3 font-display text-[1.25rem] font-semibold leading-tight">
                                                     <span className="min-w-0 [overflow-wrap:anywhere]">{p.title}</span>
-                                                    <Asterisk className="shrink-0 text-lime" />
+                                                    <ArrowUpRight aria-hidden="true" className="size-5 shrink-0 text-lime" />
                                                 </span>
                                                 <span className="font-sans text-[13px] leading-snug text-snow/70">
                                                     {p.type ?? p.tags?.[0] ?? (tab === "dev" ? "Web build" : "Video")}
@@ -487,15 +531,9 @@ export default function Work() {
                                         </button>
                                     ) : null}
                                     {selLinks.map((l) => (
-                                        <a
-                                            key={l.url}
-                                            href={l.url}
-                                            target="_blank"
-                                            rel="noopener noreferrer"
-                                            className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-white/25 px-5 font-sans text-[14px] font-semibold text-snow no-underline transition-colors duration-200 fine:hover:bg-white/10"
-                                        >
-                                            {l.label} <Asterisk />
-                                        </a>
+                                        <Button key={l.url} href={l.url} target="_blank" variant="accent" size="sm" icon="external">
+                                            {l.label}
+                                        </Button>
                                     ))}
                                     {!selEmbed && selLinks.length === 0 ? (
                                         <span className="font-sans text-[15px] text-snow/70">No public link yet. Ask in the brief for a walkthrough.</span>

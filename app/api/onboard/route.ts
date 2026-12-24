@@ -38,17 +38,20 @@ export async function POST(req: Request) {
     const email = str(body.email, 200);
     const phone = str(body.phone, 30);
     const timeline = str(body.timeline, 30);
+    const sector = str(body.sector, 40);
+    const callTime = str(body.callTime, 20);
     const requirements = str(body.requirements, 2000);
     const addons = Array.isArray(body.addons) ? body.addons.map((a) => str(a, 30)) : [];
 
     const errors: Record<string, string> = {};
-    if (!/^[a-z0-9-]{1,30}$/.test(pkg)) errors.package = "Pick a package.";
-    if (!TIERS.includes(tier)) errors.tier = "Pick a tier.";
+    if (pkg && !/^[a-z0-9-]{1,30}$/.test(pkg)) errors.package = "Pick a package.";
+    if (tier && !TIERS.includes(tier)) errors.tier = "Pick a tier.";
     if (addons.some((a) => !ADDONS.includes(a))) errors.addons = "Unknown add-on.";
     if (name.length < 2 || name.length > 100) errors.name = "Enter your name (2 to 100 characters).";
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email) || email.length > 200) errors.email = "Enter a valid email address.";
     if (phone && !/^\+?[0-9 ()-]{7,20}$/.test(phone)) errors.phone = "Enter a valid phone number or leave it empty.";
-    if (!TIMELINES.includes(timeline)) errors.timeline = "Pick a timeline.";
+    if (timeline && !TIMELINES.includes(timeline)) errors.timeline = "Pick a timeline.";
+    if (callTime && !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(callTime)) errors.callTime = "Pick a valid call time.";
     if (requirements.length < 10 || requirements.length > 2000) errors.requirements = "Describe the project in 10 to 2000 characters.";
     if (Object.keys(errors).length) return NextResponse.json({ error: "Check the highlighted fields.", errors }, { status: 400 });
 
@@ -66,7 +69,9 @@ export async function POST(req: Request) {
         ["Name", name],
         ["Email", email],
         ["Phone", phone || "Not given"],
-        ["Timeline", timeline],
+        ["Sector", sector || "Not given"],
+        ["Timeline", timeline || "Not given"],
+        ["Preferred call time", callTime ? `${callTime.replace("T", " ")} IST` : "Any"],
         ["Requirements", requirements],
     ];
     const html = `<table cellpadding="6" style="font-family:sans-serif;font-size:14px">${rows
@@ -80,7 +85,7 @@ export async function POST(req: Request) {
             from: env("ONBOARD_FROM_EMAIL") || "Portfolio <onboarding@resend.dev>",
             to: [CONTACT_EMAIL],
             reply_to: email,
-            subject: `New brief: ${pkg} (${tier}) from ${name.replace(/[\r\n]+/g, " ")}`,
+            subject: `${callTime ? "Call booking" : "New brief"}: ${pkg || "open"}${tier ? ` (${tier})` : ""} from ${name.replace(/[\r\n]+/g, " ")}`,
             html,
         }),
     }).catch(() => null);
@@ -92,7 +97,7 @@ export async function POST(req: Request) {
     const url = env("UPSTASH_REDIS_REST_URL");
     const token = env("UPSTASH_REDIS_REST_TOKEN");
     if (url && token) {
-        const lead = JSON.stringify({ at: new Date().toISOString(), package: pkg, tier, addons, name, email, phone, timeline, requirements });
+        const lead = JSON.stringify({ at: new Date().toISOString(), package: pkg, sector, tier, addons, name, email, phone, timeline, callTime, requirements });
         await fetch(`${url}/lpush/${encodeURIComponent("leads:v1")}`, {
             method: "POST",
             body: lead,

@@ -2,10 +2,10 @@
 
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import type { CSSProperties, ElementType, MouseEvent, ReactNode } from "react";
-import Asterisk from "./Asterisk";
+import { ArrowRight } from "lucide-react";
 import "./CardNav.css";
 
-/** React Bits CardNav, ported to TypeScript and the site's tokens (see CardNav.css). The hugeicons arrow is the site's Asterisk. */
+/** React Bits CardNav, ported to TypeScript and the site's tokens (see CardNav.css). */
 
 export type CardNavLink = { label: string; href?: string; ariaLabel?: string; action?: string };
 export type CardNavItem = { label: string; description?: string; bgColor?: string; textColor?: string; links: CardNavLink[] };
@@ -303,7 +303,7 @@ export default function CardNav({
         anchor(
             target,
             {
-                className: wide ? "card-nav__cta card-nav__cta--wide" : "card-nav__cta",
+                className: wide ? "card-nav__cta card-nav__cta--wide button button-primary" : "card-nav__cta button button-primary button-sm",
                 tabIndex: wide && !open ? -1 : undefined,
                 onClick: (event: MouseEvent<HTMLElement>) => {
                     target.onClick?.(event);
@@ -357,7 +357,7 @@ export default function CardNav({
                         </LinkComponent>
                     )}
 
-                    {cta && !narrow && ctaButton(cta, false)}
+                    {cta && ctaButton(cta, false)}
                 </div>
 
                 <div ref={contentRef} id={contentId} className="card-nav__content" aria-hidden={!open}>
@@ -392,8 +392,8 @@ export default function CardNav({
                                                 },
                                                 <>
                                                     <span className="card-nav__arrow" aria-hidden="true">
-                                                        <Asterisk className="card-nav__arrow-icon card-nav__arrow-icon--out" />
-                                                        <Asterisk className="card-nav__arrow-icon card-nav__arrow-icon--in" />
+                                                        <ArrowRight className="card-nav__arrow-icon card-nav__arrow-icon--out" />
+                                                        <ArrowRight className="card-nav__arrow-icon card-nav__arrow-icon--in" />
                                                     </span>
                                                     {link.label}
                                                 </>

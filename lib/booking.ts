@@ -33,13 +33,13 @@ export function openCallRequest(scope?: string): void {
 
 export interface Brief {
     packageName: string;
-    price?: string;
     tier: string;
     addons: string[];
     name: string;
     email: string;
     phone: string;
     timeline: string;
+    callTime?: string;
     requirements: string;
 }
 
@@ -48,10 +48,11 @@ export function buildBriefMailto(b: Brief): string {
     const lines = [
         "Hi Sachin,",
         "",
-        `Package: ${b.packageName || "Not chosen"}${b.price ? ` (from ${b.price})` : ""}`,
+        `Package: ${b.packageName || "Not chosen"}`,
         `Tier: ${b.tier || "Not chosen"}`,
         `Add-ons: ${b.addons.join(", ") || "None"}`,
         `Timeline: ${b.timeline || "Not chosen"}`,
+        `Preferred call time: ${b.callTime || "Any"}`,
         "",
         `Name: ${b.name || "-"}`,
         `Email: ${b.email || "-"}`,

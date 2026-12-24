@@ -16,7 +16,7 @@ const css = (name: string) => getComputedStyle(document.documentElement).getProp
 
 /**
  * Diagram / Source tabs. Mermaid is imported here only (client, on demand), rendered with
- * securityLevel "strict", themed from the site tokens and re-rendered when the theme flips.
+ * securityLevel "strict", themed from the site tokens.
  */
 export default function ArchDiagram({ lr, tb }: { lr: string; tb: string }) {
     const uid = useId().replace(/:/g, "");
@@ -24,26 +24,16 @@ export default function ArchDiagram({ lr, tb }: { lr: string; tb: string }) {
     const [tab, setTab] = useState<Tab>("diagram");
     const [status, setStatus] = useState<Status>("loading");
     const [narrow, setNarrow] = useState<boolean | null>(null);
-    const [themeKey, setThemeKey] = useState(0);
     const source = narrow ? tb : lr;
     const dirKey = narrow ? "tb" : "lr";
 
-    // direction follows the viewport; theme changes bump themeKey
+    // direction follows the viewport
     useEffect(() => {
         const mq = window.matchMedia("(max-width: 639px)");
         const sync = () => setNarrow(mq.matches);
         sync();
         mq.addEventListener("change", sync);
-        const bump = () => setThemeKey((k) => k + 1);
-        const mo = new MutationObserver(bump);
-        mo.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
-        const dark = window.matchMedia("(prefers-color-scheme: dark)");
-        dark.addEventListener("change", bump);
-        return () => {
-            mq.removeEventListener("change", sync);
-            mo.disconnect();
-            dark.removeEventListener("change", bump);
-        };
+        return () => mq.removeEventListener("change", sync);
     }, []);
 
     useEffect(() => {
@@ -90,7 +80,7 @@ export default function ArchDiagram({ lr, tb }: { lr: string; tb: string }) {
                     freeze.textContent = "*,*::before,*::after{transition:none!important;animation:none!important}";
                     document.head.appendChild(freeze);
                     return mermaid
-                        .render(`arch-${uid}-${themeKey}-${dirKey}`, source)
+                        .render(`arch-${uid}-${dirKey}`, source)
                         .finally(() => freeze.remove());
                 });
                 renderQueue = run.catch(() => undefined);
@@ -179,7 +169,7 @@ export default function ArchDiagram({ lr, tb }: { lr: string; tb: string }) {
             io?.disconnect();
             teardown?.();
         };
-    }, [source, themeKey, narrow, dirKey, uid]);
+    }, [source, narrow, dirKey, uid]);
 
     const copy = useCallback(async () => {
         try {
@@ -207,7 +197,7 @@ export default function ArchDiagram({ lr, tb }: { lr: string; tb: string }) {
         <div className="overflow-hidden rounded-[18px] border border-rule bg-surface">
             <div className="flex items-center justify-between border-b border-hair px-4">
                 <span className="font-mono text-[12px] tracking-[0.02em] text-muted">Mermaid flowchart, lanes {narrow ? "TB" : "LR"}</span>
-                <button type="button" onClick={copy} className="btn btn-secondary">
+                <button type="button" onClick={copy} className="button button-secondary button-sm">
                     Copy
                 </button>
             </div>

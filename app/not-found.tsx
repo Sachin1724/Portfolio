@@ -1,4 +1,4 @@
-import { BtnRec } from "@/components/Btn";
+import Button from "@/components/Button";
 
 export const metadata = { title: "Page not found" };
 
@@ -10,7 +10,7 @@ export default function NotFound() {
                 That cut is <span className="italic">missing.</span>
             </h1>
             <p className="mb-8 mt-5 max-w-[40ch] text-[var(--muted)]">The page you asked for is not here. The rest of the film is.</p>
-            <BtnRec href="/">Back to the start</BtnRec>
+            <Button href="/" variant="accent">Back to the start</Button>
         </main>
     );
 }

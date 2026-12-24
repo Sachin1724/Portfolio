@@ -32,17 +32,17 @@ export default function Experience() {
 
     return (
         <section id="experience" ref={root} aria-labelledby="experience-heading" className="py-16 sm:py-20 lg:py-28">
-            <div className="mx-auto w-full max-w-[2400px] px-4 sm:px-6 lg:px-10">
+            <div className="mx-auto w-full max-w-[2400px] px-5 sm:px-6 lg:px-10">
                 <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:gap-12">
                     <div className="min-w-0 lg:col-span-4">
                         <div className="lg:sticky lg:top-24">
-                            <p aria-hidden="true" className="m-0 font-index text-index leading-[0.9] text-fg tabular-nums">
+                            <p aria-hidden="true" className="m-0 font-index text-[3.5rem] leading-[0.9] sm:text-index text-fg tabular-nums">
                                 03
                             </p>
-                            <div className="mt-4">
+                            <div className="mt-3 sm:mt-4">
                                 <SectionTitle id="experience-heading" text="Developer journey" />
                             </div>
-                            <div className="mt-8">
+                            <div className="mt-6 sm:mt-8">
                                 <Button href="/assets/Resume_New.pdf" target="_blank" variant="secondary" icon="download">
                                     Download resume (PDF)
                                 </Button>
@@ -53,7 +53,7 @@ export default function Experience() {
                     <div className="min-w-0 lg:col-span-8">
                         <ScrollFillText
                             text="I write the code and cut the video. Editing taught me pacing, and pacing shows in how a page loads, reveals and responds."
-                            className="m-0 mb-12 max-w-[26ch] font-display text-[clamp(1.75rem,3.6vw,3rem)] font-semibold leading-[1.12] tracking-[-0.02em] text-fg sm:mb-16"
+                            className="m-0 mb-10 max-w-[26ch] font-display text-[clamp(1.5rem,3.6vw,3rem)] font-semibold leading-[1.12] tracking-[-0.02em] text-fg sm:mb-16"
                         />
                         <ol data-reveal className="m-0 list-none divide-y divide-hair border-y border-hair p-0">
                             <li className={`${ROW} rounded-xl px-0 transition-colors duration-200 fine:hover:bg-surface md:px-3`}>
@@ -77,7 +77,7 @@ export default function Experience() {
                                         <div className="min-w-0">
                                             <h3 className="m-0 font-display text-h3 font-semibold text-fg [overflow-wrap:anywhere]">{item.role}</h3>
                                             <p className="m-0 mt-1 font-sans text-[15px] text-muted">{item.organization}</p>
-                                            <ul className="m-0 mt-3 flex list-none flex-col gap-1.5 p-0">
+                                            <ul className="m-0 mt-3 flex list-none flex-col gap-1.5 p-0 max-sm:[&>li:nth-child(n+3)]:hidden">
                                                 {item.responsibilities.map((line) => (
                                                     <li key={line} className="flex gap-3 font-sans text-[15px] leading-[1.6] text-muted">
                                                         <span aria-hidden="true" className="font-mono">
@@ -106,11 +106,11 @@ export default function Experience() {
                                 <p className={`m-0 ${DATE}`}>Hackathons</p>
                                 <ul className="m-0 flex list-none flex-col gap-3 p-0">
                                     {HACKATHONS.map((h) => (
-                                        <li key={h.event} className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                                            <span className="rounded-full bg-lime px-3 py-1 font-mono text-[12px] font-semibold uppercase tracking-[0.04em] text-ink">
+                                        <li key={h.event} className="flex items-baseline gap-3">
+                                            <span className="w-[8.75rem] shrink-0 rounded-full bg-lime px-3 py-1 text-center font-mono text-[12px] font-semibold uppercase tracking-[0.04em] text-ink">
                                                 {h.result}
                                             </span>
-                                            <span className="font-sans text-[16px] font-medium text-fg [overflow-wrap:anywhere]">{h.event}</span>
+                                            <span className="min-w-0 font-sans text-[16px] font-medium text-fg [overflow-wrap:anywhere]">{h.event}</span>
                                         </li>
                                     ))}
                                 </ul>

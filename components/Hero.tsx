@@ -77,11 +77,11 @@ export default function Hero() {
                         aria-hidden="true"
                         className="pointer-events-none absolute -z-10 left-1/2 top-0 size-[640px] -translate-x-1/2 -translate-y-1/3 rounded-full bg-[radial-gradient(circle,rgba(131,215,234,0.45),transparent_62%)]"
                     />
-                    <HeroShape data-h="burst" className="absolute left-5 top-6 size-10 sm:left-8 sm:top-8 sm:size-14 lg:left-12 lg:top-10 lg:size-16" />
+                    <HeroShape data-h="burst" className="absolute left-6 top-6 size-10 sm:left-8 sm:top-8 sm:size-14 lg:left-12 lg:top-10 lg:size-16" />
 
                     <h1
                         id="hero-heading"
-                        className="mx-auto m-0 max-w-[24ch] px-6 pb-0 pt-16 text-center font-display text-[clamp(2rem,4.6vw,4.5rem)] font-bold leading-[0.98] tracking-[-0.04em] sm:pt-14 lg:pt-12"
+                        className="m-0 max-w-[24ch] px-6 pb-0 pt-20 text-left font-display sm:mx-auto sm:pt-14 sm:text-center text-[clamp(2rem,4.6vw,4.5rem)] font-bold leading-[0.98] tracking-[-0.04em] [text-wrap:balance] lg:pt-12"
                     >
                         <span className={line}>
                             <span data-h="line" className="block">
@@ -102,14 +102,19 @@ export default function Hero() {
                     </h1>
 
                     <div className="grid grid-cols-1 items-end gap-6 px-6 pb-0 pt-6 lg:grid-cols-12 lg:gap-5 lg:px-12">
-                        <div data-h="in" className="order-2 min-w-0 pb-2 lg:order-1 lg:col-span-3 lg:self-center lg:pb-16">
+                        <div data-h="in" className="order-2 min-w-0 pb-6 sm:pb-2 lg:order-1 lg:col-span-3 lg:self-center lg:pb-16">
+                            <p className="m-0 mb-3 inline-flex items-center gap-2 font-sans text-[13px] font-medium text-ink/75 sm:hidden">
+                                <span className="status-dot" aria-hidden="true" />
+                                Available for projects
+                            </p>
                             <p className="m-0 max-w-[34ch] font-sans text-[16px] leading-[1.6] text-ink/75">
                                 Web and AI developer from Odisha, India, building for{" "}
                                 <RotatingWord words={["healthcare", "real estate", "e-commerce", "AI products"]} className="font-semibold text-ink" />. Fast sites, Shopify stores and custom AI. Live work: Skyrostore, Dristy Marketplace, odia.iamsoubh.com.
                             </p>
                         </div>
 
-                        <div className="relative order-1 mx-auto flex h-[400px] w-full max-w-[460px] items-end justify-center sm:h-[480px] lg:order-2 lg:col-span-6 lg:h-[min(520px,52dvh)] lg:max-w-none">
+                        <div className="relative order-1 mx-auto flex w-full max-w-[460px] flex-col sm:h-[480px] lg:order-2 lg:col-span-6 lg:h-[min(520px,52dvh)] lg:max-w-none">
+                            <div className="relative flex h-[340px] w-full items-end justify-center sm:h-full">
                             <div className="pointer-events-none absolute bottom-0 aspect-square h-[88%] rounded-full bg-ink/[0.06]" aria-hidden="true" />
                             <div data-h="portrait" className="relative aspect-[1200/1931] h-full">
                                 <Image
@@ -121,17 +126,18 @@ export default function Hero() {
                                     className="select-none object-contain object-bottom"
                                 />
                             </div>
-                            <div data-h="in" className="absolute bottom-5 left-1/2 z-10 flex w-max -translate-x-1/2 flex-wrap justify-center gap-2">
-                                <Button size="lg" href="#contact" onClick={(e) => go(e as React.MouseEvent<HTMLAnchorElement>, "contact")}>
+                            </div>
+                            <div data-h="in" className="relative z-10 mt-4 grid grid-cols-2 gap-2 sm:absolute sm:bottom-5 sm:left-1/2 sm:mt-0 sm:flex sm:w-max sm:-translate-x-1/2 sm:flex-wrap sm:justify-center">
+                                <Button size="lg" className="justify-center" href="#contact" onClick={(e) => go(e as React.MouseEvent<HTMLAnchorElement>, "contact")}>
                                     Book a call
                                 </Button>
-                                <Button size="lg" variant="secondary" href="#work" className="bg-paper/80 backdrop-blur-sm" onClick={(e) => go(e as React.MouseEvent<HTMLAnchorElement>, "work")}>
+                                <Button size="lg" variant="secondary" href="#work" className="justify-center bg-paper/80 backdrop-blur-sm" onClick={(e) => go(e as React.MouseEvent<HTMLAnchorElement>, "work")}>
                                     See live work
                                 </Button>
                             </div>
                         </div>
 
-                        <div data-h="in" className="order-3 pb-6 lg:col-span-3 lg:self-center lg:pb-16 lg:text-right">
+                        <div data-h="in" className="order-3 hidden pb-6 sm:block lg:col-span-3 lg:self-center lg:pb-16 lg:text-right">
                             <p className="m-0 font-index text-[clamp(3rem,6vw,5rem)] leading-none tabular-nums">
                                 <CountUp to={15} suffix="+" />
                             </p>
@@ -140,17 +146,18 @@ export default function Hero() {
                     </div>
                 </div>
 
-                <div className="m-0 mt-3 grid grid-cols-2 gap-px overflow-hidden rounded-[24px] border border-white/10 bg-white/10 text-snow sm:grid-cols-3">
+                <div className="m-0 mt-3 grid grid-cols-3 gap-px overflow-hidden rounded-[24px] border border-white/10 bg-white/10 text-snow">
                     {[
-                        { n: <CountUp to={3} />, l: "Live client sites" },
-                        { n: <CountUp to={4} />, l: "Hackathons entered" },
+                        { n: <CountUp to={15} suffix="+" />, l: "Clients served", c: "sm:hidden" },
+                        { n: <CountUp to={3} />, l: "Live client sites", c: "" },
+                        { n: <CountUp to={4} />, l: "Hackathons entered", c: "" },
                     ].map((s) => (
-                        <div key={s.l} data-h="cell" className="flex flex-col-reverse gap-1 bg-ink px-5 py-5">
-                            <p className="m-0 font-sans text-[13px] font-medium text-snow/70">{s.l}</p>
-                            <p className="m-0 font-index text-[2.25rem] leading-none tabular-nums">{s.n}</p>
+                        <div key={s.l} data-h="cell" className={`flex flex-col-reverse justify-end gap-1 bg-ink px-4 py-4 sm:px-5 sm:py-5 ${s.c}`}>
+                            <p className="m-0 font-sans text-[12px] font-medium leading-snug text-snow/70 sm:text-[13px]">{s.l}</p>
+                            <p className="m-0 font-index text-[1.75rem] leading-none tabular-nums sm:text-[2.25rem]">{s.n}</p>
                         </div>
                     ))}
-                    <div data-h="cell" className="col-span-2 flex flex-col justify-between gap-1 bg-ink px-5 py-5 sm:col-span-1">
+                    <div data-h="cell" className="hidden flex-col justify-between gap-1 bg-ink px-5 py-5 sm:flex">
                         <span className="status-dot" aria-hidden="true" />
                         <p className="m-0 font-sans text-[13px] font-medium text-snow/70">Available for projects</p>
                     </div>

@@ -67,7 +67,7 @@ export default function Brands() {
 
     return (
         <section id="clients" aria-labelledby="clients-heading" className="w-full py-16 lg:py-24">
-            <div className="mx-auto grid w-full max-w-[2400px] grid-cols-1 items-end gap-6 px-4 sm:px-6 lg:grid-cols-12 lg:gap-10 lg:px-10">
+            <div className="mx-auto grid w-full max-w-[2400px] grid-cols-1 items-end gap-6 px-5 sm:px-6 lg:grid-cols-12 lg:gap-10 lg:px-10">
                 <h2
                     id="clients-heading"
                     className="m-0 font-display text-[clamp(2.25rem,6vw,5.5rem)] font-bold leading-[0.92] tracking-[-0.04em] text-fg lg:col-span-7"

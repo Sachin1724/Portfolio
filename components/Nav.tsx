@@ -75,7 +75,7 @@ export default function Nav() {
     };
 
     return (
-        <header className="fixed inset-x-0 top-3 z-40 px-3 sm:px-4">
+        <header className="fixed inset-x-0 top-[max(0.75rem,env(safe-area-inset-top))] z-40 px-3 sm:px-4">
             <CardNav
                 logo={Logo}
                 logoAlt="Sachin Dada, back to the top"

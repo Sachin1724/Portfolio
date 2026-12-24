@@ -19,7 +19,7 @@ export default function Marquee() {
     );
 
     return (
-        <div className="relative mx-auto flex w-full max-w-[2400px] items-center gap-4 px-4 py-10 sm:px-6 lg:px-10 lg:py-14">
+        <div className="relative mx-auto flex w-full max-w-[2400px] items-center gap-4 px-5 py-6 sm:px-6 sm:py-10 lg:px-10 lg:py-14">
             <div className="marquee min-w-0 flex-1 overflow-hidden" data-paused={paused || undefined}>
                 <div className="marquee-track flex w-max">
                     {row(false)}

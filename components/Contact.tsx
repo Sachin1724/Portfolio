@@ -36,7 +36,7 @@ const STEP_OF: Record<string, number> = { package: 0, requirements: 2, timeline:
 /** Big tappable answer card; number key hint like a game menu. */
 function Choice({ n, label, hint, on, onPick, wide }: { n: number; label: string; hint?: string; on: boolean; onPick: () => void; wide?: boolean }) {
     return (
-        <button type="button" role="radio" aria-checked={on} onClick={onPick} className={`quest-choice ${wide ? "col-span-2" : ""}`}>
+        <button type="button" role="radio" aria-checked={on} onClick={onPick} className={`quest-choice ${wide ? "sm:col-span-2" : ""}`}>
             <span className="quest-key" aria-hidden="true">
                 {n}
             </span>
@@ -273,20 +273,20 @@ export default function Contact() {
 
     return (
         <section id="contact" aria-labelledby="contact-heading" className="text-fg">
-            <div className="mx-auto w-full max-w-[2400px] px-4 pb-12 pt-16 sm:px-6 sm:pt-20 lg:px-10 lg:pb-20 lg:pt-28">
-                <div className="flex flex-wrap items-end justify-between gap-6">
+            <div className="mx-auto w-full max-w-[2400px] px-5 pb-12 pt-16 sm:px-6 sm:pt-20 lg:px-10 lg:pb-20 lg:pt-28">
+                <div className="flex flex-col-reverse gap-3 sm:flex-row sm:flex-wrap sm:items-end sm:justify-between sm:gap-6">
                     <div className="min-w-0">
                         <SectionTitle id="contact-heading" text="Book a call about your project" />
                         <p className="m-0 mt-5 max-w-[60ch] font-sans text-[16px] leading-[1.6] text-muted">
                             Five quick questions, about a minute. Only your name, email and a line about the project are required.
                         </p>
                     </div>
-                    <span aria-hidden="true" className="font-index text-index leading-[0.9] text-fg tabular-nums">
+                    <span aria-hidden="true" className="font-index text-[3.5rem] leading-[0.9] text-fg tabular-nums sm:text-index">
                         04
                     </span>
                 </div>
 
-                <div className="mt-10 grid grid-cols-1 gap-8 lg:grid-cols-12 lg:gap-10">
+                <div className="mt-8 grid grid-cols-1 gap-6 sm:mt-10 sm:gap-8 lg:grid-cols-12 lg:gap-10">
                     <div className="min-w-0 lg:col-span-7">
                         {status === "success" ? (
                             <div
@@ -346,12 +346,12 @@ export default function Contact() {
                                 </div>
 
                                 <div key={step} className={dir === 1 ? "quest-in-next" : "quest-in-back"}>
-                                    <h3 ref={headRef} tabIndex={-1} className="m-0 mt-8 font-display text-[clamp(1.5rem,3vw,2.25rem)] font-semibold leading-[1.1] tracking-[-0.02em] text-fg outline-none">
+                                    <h3 ref={headRef} tabIndex={-1} className="m-0 mt-6 font-display text-[clamp(1.5rem,3vw,2.25rem)] sm:mt-8 font-semibold leading-[1.1] tracking-[-0.02em] text-fg outline-none">
                                         {STEPS[step]}
                                     </h3>
 
                                     {step === 0 ? (
-                                        <div role="radiogroup" aria-label="What are we building" className="mt-6 grid grid-cols-2 gap-2.5">
+                                        <div role="radiogroup" aria-label="What are we building" className="mt-5 grid grid-cols-1 gap-2 sm:mt-6 sm:grid-cols-2 sm:gap-2.5">
                                             {QUICK.map((q, i) => (
                                                 <Choice key={q.id} n={i + 1} label={q.label} on={pkg === q.id} onPick={() => pickThenNext(() => setPkg(q.id))} />
                                             ))}
@@ -360,7 +360,7 @@ export default function Contact() {
                                     ) : null}
 
                                     {step === 1 ? (
-                                        <div role="radiogroup" aria-label="Who is it for" className="mt-6 grid grid-cols-2 gap-2.5">
+                                        <div role="radiogroup" aria-label="Who is it for" className="mt-5 grid grid-cols-1 gap-2 sm:mt-6 sm:grid-cols-2 sm:gap-2.5">
                                             {SECTORS.map((s, i) => (
                                                 <Choice key={s} n={i + 1} label={s} on={sector === s} onPick={() => pickThenNext(() => setSector(s))} wide={i === SECTORS.length - 1} />
                                             ))}
@@ -446,13 +446,13 @@ export default function Contact() {
                                 ) : null}
 
                                 {/* Choice steps move on by themselves; the others need a button. */}
-                                <div className="mt-8 flex flex-wrap items-center gap-3">
+                                <div className="mt-5 flex flex-wrap items-center gap-3 sm:mt-8">
                                     {step >= 2 ? (
                                         <Button size="lg" magnetic={step === STEPS.length - 1} loading={status === "submitting"} onClick={next} className="w-full sm:w-auto">
                                             {step === STEPS.length - 1 ? (status === "submitting" ? "Sending…" : call ? "Book the call" : "Send the brief") : step === 3 && !call ? "Skip for now" : "Continue"}
                                         </Button>
                                     ) : (
-                                        <Button variant="ghost" icon="none" onClick={() => go(step + 1)}>
+                                        <Button variant="ghost" icon="none" onClick={() => go(step + 1)} className="!px-0">
                                             Skip this question
                                         </Button>
                                     )}
@@ -465,9 +465,9 @@ export default function Contact() {
                     </div>
 
                     <aside aria-label="Brief summary" className="min-w-0 lg:col-span-5">
-                        <div className="rounded-[20px] border border-hair bg-surface p-6 sm:p-8 lg:sticky lg:top-24">
-                            <h3 className="m-0 font-sans text-[13px] font-semibold text-muted">Your brief so far</h3>
-                            <dl className="m-0 mt-5 space-y-4" aria-live="polite">
+                        <div className="sm:rounded-[20px] sm:border sm:border-hair sm:bg-surface sm:p-8 lg:sticky lg:top-24">
+                            <h3 className="m-0 hidden font-sans text-[13px] font-semibold text-muted sm:block">Your brief so far</h3>
+                            <dl className="m-0 mt-5 hidden space-y-4 sm:block" aria-live="polite">
                                 {summaryRows.map(([k, v]) => (
                                     <div key={k} className="flex flex-col gap-1 border-b border-hair pb-4 last:border-b-0 last:pb-0">
                                         <dt className="font-sans text-[13px] text-muted">{k}</dt>
@@ -475,10 +475,10 @@ export default function Contact() {
                                     </div>
                                 ))}
                             </dl>
-                            <p className="m-0 mt-5 font-sans text-[14px] leading-[1.5] text-muted">
+                            <p className="m-0 font-sans text-[14px] leading-[1.5] text-muted sm:mt-5">
                                 Every build is quoted after a short call. Pick a time and I will confirm it by email.
                             </p>
-                            <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+                            <div className="mt-4 flex flex-col gap-2 sm:mt-6 sm:flex-row sm:flex-wrap sm:gap-3">
                                 <Button href={instagram ? INSTAGRAM_DM : "#"} target="_blank" variant="secondary" icon="external">
                                     DM @iamsachindada
                                 </Button>

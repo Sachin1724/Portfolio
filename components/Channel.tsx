@@ -17,7 +17,7 @@ export default function Channel() {
 
     return (
         <section id="channel" aria-labelledby="channel-heading" className="py-16 text-fg sm:py-20 lg:py-24">
-            <div className="mx-auto grid w-full max-w-[2400px] grid-cols-1 gap-10 px-4 sm:px-6 lg:grid-cols-12 lg:gap-12 lg:px-10">
+            <div className="mx-auto grid w-full max-w-[2400px] grid-cols-1 gap-10 px-5 sm:px-6 lg:grid-cols-12 lg:gap-12 lg:px-10">
                 <div className="min-w-0 lg:col-span-5">
                     <SectionTitle id="channel-heading" text="Making tech simple in Odia" className="!text-[clamp(2.5rem,6vw,5rem)] leading-[0.95]" />
                     <p className="mb-0 mt-6 max-w-[40ch] font-sans text-[17px] leading-[1.6] text-muted">Builds, AI tools and setups, explained in Odia on Instagram.</p>

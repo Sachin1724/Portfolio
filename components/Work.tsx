@@ -212,33 +212,33 @@ export default function Work() {
 
     return (
         <section id="work" ref={root} aria-labelledby="work-heading" className="py-16 sm:py-20 lg:py-28">
-            <div className="mx-auto w-full max-w-[2400px] px-4 sm:px-6 lg:px-10">
+            <div className="mx-auto w-full max-w-[2400px] px-5 sm:px-6 lg:px-10">
                 {/* Header band */}
                 <div
                     data-ground="ink"
-                    className="relative grid overflow-hidden rounded-[28px] border border-white/10 bg-ink p-6 text-snow sm:p-8 lg:min-h-[380px] lg:grid-cols-12 lg:p-12"
+                    className="relative flex flex-col-reverse gap-3 overflow-hidden text-fg sm:grid sm:gap-0 sm:rounded-[28px] sm:border sm:border-white/10 sm:bg-ink sm:p-8 sm:text-snow lg:min-h-[380px] lg:grid-cols-12 lg:p-12"
                 >
-                    <div className="relative z-10 flex min-w-0 flex-col justify-between gap-10 lg:col-span-7">
+                    <div className="relative z-10 flex min-w-0 flex-col justify-between gap-4 sm:gap-10 lg:col-span-7">
                         <SectionTitle id="work-heading" text="Systems & Shipped Proof" className="max-w-[14ch] !text-[clamp(2.25rem,6vw,5rem)] leading-[0.98]" />
-                        <p className="m-0 max-w-[36ch] font-sans text-[16px] leading-[1.55] text-snow/80">
+                        <p className="m-0 max-w-[36ch] font-sans text-[16px] leading-[1.55] text-muted sm:text-snow/80">
                             Websites, billing and platforms built for real businesses. Open any card for the brief, stack and links.
                         </p>
                     </div>
                     <span
                         aria-hidden="true"
-                        className="pointer-events-none mt-6 block select-none text-right font-index text-[clamp(9rem,30vw,24rem)] leading-[0.78] text-lime tabular-nums lg:absolute lg:-bottom-[0.06em] lg:-right-[0.07em] lg:mt-0 lg:text-[clamp(14rem,24vw,24rem)]"
+                        className="pointer-events-none block select-none text-left font-index text-[3.5rem] leading-[0.9] text-fg tabular-nums sm:mt-6 sm:text-right sm:text-[clamp(9rem,30vw,24rem)] sm:leading-[0.78] sm:text-lime lg:absolute lg:-bottom-[0.06em] lg:-right-[0.07em] lg:mt-0 lg:text-[clamp(14rem,24vw,24rem)]"
                     >
                         01
                     </span>
                 </div>
 
                 {/* Proof bento */}
-                <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-12 lg:gap-5">
+                <div className="mt-8 grid grid-cols-1 gap-4 sm:mt-4 lg:grid-cols-12 lg:gap-5">
                     {skyro ? (
                         <article
                             data-reveal="clip"
                             data-ground="ink"
-                            className="tile flex min-w-0 flex-col justify-between gap-8 rounded-[28px] border border-white/10 bg-ink p-6 text-snow sm:p-8 lg:col-span-5"
+                            className="tile flex min-w-0 flex-col justify-between gap-6 rounded-[24px] border border-white/10 bg-ink p-5 text-snow sm:gap-8 sm:rounded-[28px] sm:p-8 lg:col-span-5"
                         >
                             {skyro.live_url ? (
                                 <div className="[perspective:1200px]">
@@ -254,10 +254,11 @@ export default function Work() {
                             <div>
                                 <h3 className="m-0 font-display text-[1.75rem] font-semibold leading-tight">{skyro.title}</h3>
                                 <p className="mb-0 mt-3 max-w-[44ch] font-sans text-[15px] leading-[1.6] text-snow/75">{skyro.description}</p>
-                                <div className="mt-6 flex flex-wrap gap-2">
+                                <div className="mt-6 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap [&>*]:justify-center">
                                     {skyro.live_url ? (
                                         <Button href={skyro.live_url} target="_blank" variant="accent" size="sm" icon="external">
-                                            {host(skyro.live_url)}
+                                            <span className="sm:hidden">Live site</span>
+                                            <span className="max-sm:hidden">{host(skyro.live_url)}</span>
                                         </Button>
                                     ) : null}
                                     <Button variant="secondary" size="sm" onClick={(e) => openDrawer(skyro, e)}>
@@ -271,22 +272,23 @@ export default function Work() {
                     {dristy ? (
                         <article
                             data-reveal
-                            className="tile flex min-w-0 flex-col overflow-hidden rounded-[28px] border border-hair bg-surface lg:col-span-7"
+                            className="tile flex min-w-0 flex-col overflow-hidden rounded-[24px] border border-hair bg-surface sm:rounded-[28px] lg:col-span-7"
                         >
                             {imageOf(dristy) && dristy.live_url ? (
                                 <div className="p-3 pb-0 sm:p-4 sm:pb-0">
                                     <SitePreview url={dristy.live_url} src={imageOf(dristy)} alt="Dristy Marketplace home page" sizes="(min-width: 1024px) 58vw, 100vw" aspect="aspect-[16/8]" />
                                 </div>
                             ) : null}
-                            <div className="flex flex-1 flex-col gap-5 p-6 sm:p-8 md:flex-row md:items-end md:justify-between">
+                            <div className="flex flex-1 flex-col gap-5 p-5 sm:p-8 md:flex-row md:items-end md:justify-between">
                                 <div className="min-w-0">
                                     <h3 className="m-0 font-display text-[1.75rem] font-semibold leading-tight text-fg">{dristy.title}</h3>
                                     <p className="mb-0 mt-3 max-w-[48ch] font-sans text-[15px] leading-[1.6] text-muted">{dristy.description}</p>
                                 </div>
-                                <div className="flex shrink-0 flex-wrap gap-2">
+                                <div className="grid shrink-0 grid-cols-2 gap-2 sm:flex sm:flex-wrap [&>*]:justify-center">
                                     {dristy.live_url ? (
                                         <Button href={dristy.live_url} target="_blank" size="sm" icon="external">
-                                            {host(dristy.live_url)}
+                                            <span className="sm:hidden">Live site</span>
+                                            <span className="max-sm:hidden">{host(dristy.live_url)}</span>
                                         </Button>
                                     ) : null}
                                     <Button variant="secondary" size="sm" onClick={(e) => openDrawer(dristy, e)}>
@@ -301,7 +303,7 @@ export default function Work() {
                         <article
                             data-reveal="clip"
                             data-ground="paper"
-                            className="tile grid min-w-0 items-end gap-6 rounded-[28px] bg-sage p-6 text-ink sm:grid-cols-2 sm:p-8 lg:col-span-6"
+                            className="tile grid min-w-0 items-end gap-6 rounded-[24px] bg-sage p-5 text-ink sm:grid-cols-2 sm:rounded-[28px] sm:p-8 lg:col-span-6"
                         >
                             {odia.live_url && imageOf(odia) ? (
                                 <SitePreview url={odia.live_url} src={imageOf(odia)} alt={`${odia.title} home page`} sizes="(min-width: 1024px) 24vw, 50vw" />
@@ -309,7 +311,7 @@ export default function Work() {
                             <div className="flex min-w-0 flex-col">
                                 <h3 className="m-0 font-display text-[1.5rem] font-semibold leading-tight [overflow-wrap:anywhere]">{odia.title}</h3>
                                 <p className="m-0 mt-2 font-sans text-[15px] leading-[1.55] text-ink/80">{odia.description || odia.type}</p>
-                                <div className="mt-6 flex flex-wrap gap-2">
+                                <div className="mt-6 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap [&>*]:justify-center">
                                     {odia.live_url ? (
                                         <Button href={odia.live_url} target="_blank" size="sm" icon="external" className="!bg-ink !text-snow">
                                             Open site
@@ -326,7 +328,7 @@ export default function Work() {
                     <div
                         data-reveal
                         data-ground="ink"
-                        className="tile flex min-h-[220px] min-w-0 flex-col justify-between gap-6 rounded-[28px] border border-white/10 bg-ink-2 p-6 text-snow sm:p-8 lg:col-span-6"
+                        className="tile flex min-h-[220px] min-w-0 flex-col justify-between gap-6 rounded-[24px] border border-white/10 bg-ink-2 p-5 text-snow sm:rounded-[28px] sm:p-8 lg:col-span-6"
                     >
                         <p className="m-0 max-w-[18ch] font-display text-[clamp(1.75rem,3vw,2.5rem)] font-semibold leading-[1.05] tracking-[-0.02em]">
                             Want a site like these for your business?
@@ -354,7 +356,7 @@ export default function Work() {
                 ) : null}
 
                 {/* Noir strip */}
-                <div className="mt-16 flex flex-wrap items-center justify-between gap-4 border-t border-hair pt-6">
+                <div className="mt-12 flex flex-wrap items-center justify-between gap-4 border-t border-hair pt-6 sm:mt-16">
                     <div role="tablist" aria-label="Project type" className="flex flex-wrap gap-2">
                         {TABS.map((t, i) => {
                             const active = tab === t.id;
@@ -381,7 +383,7 @@ export default function Work() {
                             );
                         })}
                     </div>
-                    <div className="flex gap-2">
+                    <div className="hidden gap-2 sm:flex">
                         <button
                             type="button"
                             onClick={() => nudge(-1)}
@@ -413,7 +415,7 @@ export default function Work() {
                             ref={strip}
                             tabIndex={0}
                             aria-label={`${tab === "dev" ? "Web and systems" : "Video and media"} projects, scroll sideways`}
-                            className="no-scrollbar -mx-4 m-0 flex snap-x snap-mandatory list-none gap-4 overflow-x-auto scroll-pl-4 px-4 pb-2 sm:-mx-6 sm:scroll-pl-6 sm:px-6 lg:-mx-10 lg:scroll-pl-10 lg:px-10"
+                            className="no-scrollbar -mx-5 m-0 flex snap-x snap-mandatory list-none gap-4 overflow-x-auto scroll-pl-5 px-5 pb-2 sm:-mx-6 sm:scroll-pl-6 sm:px-6 lg:-mx-10 lg:scroll-pl-10 lg:px-10"
                         >
                             {items.map((p, i) => {
                                 const key = `${tab}-${p.id}-${i}`;

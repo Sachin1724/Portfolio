@@ -23,7 +23,7 @@ export default async function Home() {
             <Nav />
             <main id="main" tabIndex={-1} className="outline-none">
                 <Hero />
-                <div className="mx-auto flex w-full max-w-[2400px] flex-col gap-3 px-3 pb-3 pt-3 sm:px-5 lg:gap-4 lg:px-8">
+                <div className="mx-auto flex w-full max-w-[2400px] flex-col sm:gap-3 sm:px-5 sm:pb-3 sm:pt-3 lg:gap-4 lg:px-8">
                     <div className="section-card">
                         <Marquee />
                     </div>
@@ -48,7 +48,7 @@ export default async function Home() {
                 </div>
             </main>
             {/* Outside <main> so it stays the page's footer landmark. */}
-            <div className="mx-auto w-full max-w-[2400px] px-3 pb-3 sm:px-5 lg:px-8">
+            <div className="mx-auto w-full max-w-[2400px] sm:px-5 sm:pb-3 lg:px-8">
                 <div className="section-card">
                     <Footer />
                 </div>

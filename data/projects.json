@@ -51,6 +51,22 @@
   ],
   "DEV_PROJECTS": [
     {
+      "id": "vaani",
+      "title": "Vaani",
+      "type": "AI voice typing app (Odia and English)",
+      "description": "Free, open-source voice typing for Windows. Hold Ctrl + Shift, speak, and Vaani types Odia or English into any app. Speech recognition runs on your own PC with a compressed AI4Bharat IndicConformer model, on GPU, Intel NPU or CPU.",
+      "image": "/assets/images/work/vaani.webp",
+      "tech_stack": [
+        "IndicConformer",
+        "Speech recognition",
+        "CUDA",
+        "Windows"
+      ],
+      "live_url": "https://sachin1724.github.io/Vaani/",
+      "github_url": "https://github.com/Sachin1724/Vaani",
+      "category": "dev"
+    },
+    {
       "id": "skyro",
       "title": "Skyro Private Limited",
       "type": "E-commerce site and billing system",

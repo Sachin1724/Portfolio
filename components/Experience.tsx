@@ -1,6 +1,7 @@
 "use client";
 
 import Button from "./Button";
+import Image from "next/image";
 import { useGSAP } from "@gsap/react";
 import { useRef } from "react";
 import { registerSwissMotion, revealOnScroll } from "@/lib/motion";
@@ -11,18 +12,26 @@ import Stack from "./Stack";
 
 registerSwissMotion();
 
+/** Hackathon results: the rank is the visual, the event name is the caption. */
 const HACKATHONS = [
-    { result: "3rd position", event: "BPUT Hackathon 2025" },
-    { result: "4th position", event: "PMEC IEEE Edge AI National Level Hackathon" },
-    { result: "Finalist", event: "Trithon" },
-    { result: "Participant", event: "IIT Bhubaneswar Hackathon" },
+    { rank: "3rd", event: "BPUT Hackathon 2025" },
+    { rank: "4th", event: "PMEC IEEE Edge AI National Level Hackathon" },
+    { rank: "Finalist", event: "Trithon" },
+    { rank: "Joined", event: "IIT Bhubaneswar Hackathon" },
 ];
 
-const ROW = "grid grid-cols-1 gap-2 py-7 md:grid-cols-[150px_minmax(0,1fr)] md:gap-6";
-const DATE = "font-mono text-[12px] uppercase tracking-[0.08em] text-muted tabular-nums";
+/** Freelance clients, logos from /assets/images/clients where one is visible on a light tile. */
+const CLIENTS = [
+    { name: "Skyro", logo: "/assets/images/clients/skyro-logo.png" },
+    { name: "odia.iamsoubh.com", logo: "/assets/images/clients/iamsoubh-face.jpg" },
+    { name: "Dristy Marketplace", logo: "" },
+];
+
+const TILE = "min-w-0 rounded-[20px] border border-hair bg-surface p-5";
+const DATE = "m-0 font-sans text-[12px] font-medium text-muted tabular-nums";
 
 /**
- * Section 03 (id "experience"): sticky left column, hairline ledger on the right, then the Stack panel (id "stack").
+ * Section 03 (id "experience"): sticky left column, bento of roles, education and hackathons on the right, then the Stack panel (id "stack").
  */
 export default function Experience() {
     const { experience, education } = useContent();
@@ -55,67 +64,63 @@ export default function Experience() {
                             text="I write the code and cut the video. Editing taught me pacing, and pacing shows in how a page loads, reveals and responds."
                             className="m-0 mb-10 max-w-[26ch] font-display text-[clamp(1.5rem,3.6vw,3rem)] font-semibold leading-[1.12] tracking-[-0.02em] text-fg sm:mb-16"
                         />
-                        <ol data-reveal className="m-0 list-none divide-y divide-hair border-y border-hair p-0">
-                            <li className={`${ROW} rounded-xl px-0 transition-colors duration-200 fine:hover:bg-surface md:px-3`}>
-                                <p className={`m-0 ${DATE}`}>2023 - Present</p>
-                                <div className="min-w-0">
-                                    <h3 className="m-0 font-display text-h3 font-semibold text-fg">Full-Stack Web &amp; Desktop Developer</h3>
-                                    <p className="m-0 mt-1 font-sans text-[15px] text-muted">Freelance</p>
-                                    <p className="mb-0 mt-3 font-sans text-[15px] leading-[1.6] text-fg">
-                                        Skyro Private Limited (e-commerce site and billing), odia.iamsoubh.com (site and e-commerce pages) and Dristy Marketplace (B2B
-                                        quick-commerce).
-                                    </p>
-                                </div>
-                            </li>
-
-                            {experience.length === 0 ? (
-                                <li className="py-7 font-sans text-[15px] text-muted">No other roles listed yet.</li>
-                            ) : (
-                                experience.map((item) => (
-                                    <li key={`${item.role}-${item.organization}`} className={`${ROW} rounded-xl px-0 transition-colors duration-200 fine:hover:bg-surface md:px-3`}>
-                                        <p className={`m-0 ${DATE}`}>{item.duration}</p>
-                                        <div className="min-w-0">
-                                            <h3 className="m-0 font-display text-h3 font-semibold text-fg [overflow-wrap:anywhere]">{item.role}</h3>
-                                            <p className="m-0 mt-1 font-sans text-[15px] text-muted">{item.organization}</p>
-                                            <ul className="m-0 mt-3 flex list-none flex-col gap-1.5 p-0 max-sm:[&>li:nth-child(n+3)]:hidden">
-                                                {item.responsibilities.map((line) => (
-                                                    <li key={line} className="flex gap-3 font-sans text-[15px] leading-[1.6] text-muted">
-                                                        <span aria-hidden="true" className="font-mono">
-                                                            +
-                                                        </span>
-                                                        <span className="[overflow-wrap:anywhere]">{line}</span>
-                                                    </li>
-                                                ))}
-                                            </ul>
-                                        </div>
-                                    </li>
-                                ))
-                            )}
-
-                            {education.map((edu) => (
-                                <li key={edu.degree} className={`${ROW} rounded-xl px-0 transition-colors duration-200 fine:hover:bg-surface md:px-3`}>
-                                    <p className={`m-0 ${DATE}`}>{edu.duration}</p>
-                                    <div className="min-w-0">
-                                        <h3 className="m-0 font-display text-h3 font-semibold text-fg [overflow-wrap:anywhere]">{edu.degree}</h3>
-                                        <p className="m-0 mt-1 font-sans text-[15px] text-muted">{edu.institute}</p>
-                                    </div>
-                                </li>
-                            ))}
-
-                            <li className={`${ROW} rounded-xl px-0 md:px-3`}>
-                                <p className={`m-0 ${DATE}`}>Hackathons</p>
-                                <ul className="m-0 flex list-none flex-col gap-3 p-0">
-                                    {HACKATHONS.map((h) => (
-                                        <li key={h.event} className="flex items-baseline gap-3">
-                                            <span className="w-[8.75rem] shrink-0 rounded-full bg-lime px-3 py-1 text-center font-mono text-[12px] font-semibold uppercase tracking-[0.04em] text-ink">
-                                                {h.result}
-                                            </span>
-                                            <span className="min-w-0 font-sans text-[16px] font-medium text-fg [overflow-wrap:anywhere]">{h.event}</span>
+                        <ul data-reveal className="m-0 grid list-none grid-flow-row-dense grid-cols-2 gap-3 p-0 lg:grid-cols-3">
+                            <li className={`${TILE} col-span-2`}>
+                                <p className={DATE}>2023 to now · Freelance</p>
+                                <h3 className="m-0 mt-2 font-display text-h3 font-semibold text-fg">Full-stack web and desktop developer</h3>
+                                <ul className="m-0 mt-5 flex list-none flex-wrap items-center gap-2 p-0">
+                                    {CLIENTS.map((c) => (
+                                        <li key={c.name} className="inline-flex min-h-[40px] items-center gap-2 rounded-full border border-hair bg-bg px-3 font-sans text-[13px] font-medium text-fg">
+                                            {c.logo ? <Image src={c.logo} alt="" width={22} height={22} className="size-[22px] rounded-full object-contain" /> : null}
+                                            {c.name}
                                         </li>
                                     ))}
                                 </ul>
                             </li>
-                        </ol>
+
+                            {experience.map((item) => (
+                                <li key={`${item.role}-${item.organization}`} className={TILE}>
+                                    <p className={DATE}>{item.duration}</p>
+                                    <h3 className="m-0 mt-2 font-display text-[1.125rem] font-semibold leading-tight text-fg [overflow-wrap:anywhere]">{item.role}</h3>
+                                    <p className="m-0 mt-1 font-sans text-[13px] text-muted">{item.organization}</p>
+                                    {item.responsibilities.length ? (
+                                        <details className="group mt-3">
+                                            <summary className="cursor-pointer list-none font-sans text-[13px] font-semibold text-accent [&::-webkit-details-marker]:hidden">
+                                                <span className="group-open:hidden">More</span>
+                                                <span className="hidden group-open:inline">Less</span>
+                                            </summary>
+                                            <ul className="m-0 mt-2 flex list-none flex-col gap-1.5 p-0">
+                                                {item.responsibilities.map((line) => (
+                                                    <li key={line} className="font-sans text-[13px] leading-[1.5] text-muted [overflow-wrap:anywhere]">
+                                                        {line}
+                                                    </li>
+                                                ))}
+                                            </ul>
+                                        </details>
+                                    ) : null}
+                                </li>
+                            ))}
+
+                            {education.map((edu) => (
+                                <li key={edu.degree} className={`${TILE} flex items-center gap-4`}>
+                                    {/bput|biju patnaik/i.test(edu.institute) ? (
+                                        <Image src="/assets/images/clients/client-4.png" alt="" width={48} height={48} className="size-12 shrink-0 object-contain" />
+                                    ) : null}
+                                    <div className="min-w-0">
+                                        <p className={DATE}>{edu.duration}</p>
+                                        <h3 className="m-0 mt-1 font-display text-[1.125rem] font-semibold leading-tight text-fg [overflow-wrap:anywhere]">{edu.degree}</h3>
+                                        <p className="m-0 mt-1 font-sans text-[13px] text-muted">{edu.institute}</p>
+                                    </div>
+                                </li>
+                            ))}
+
+                            {HACKATHONS.map((h) => (
+                                <li key={h.event} className={`${TILE} flex flex-col`}>
+                                    <p className="m-0 font-index text-[2.5rem] leading-none text-fg tabular-nums">{h.rank}</p>
+                                    <p className="m-0 mt-auto pt-4 font-sans text-[13px] font-medium leading-snug text-fg [overflow-wrap:anywhere]">{h.event}</p>
+                                </li>
+                            ))}
+                        </ul>
                     </div>
                 </div>
 

@@ -30,7 +30,7 @@ const ITEMS: CardNavItem[] = [
         description: "Developer and video editor from Odisha.",
         links: [
             { label: "Experience", href: "#experience" },
-            { label: "Stack and gear", href: "#stack" },
+            { label: "Stack", href: "#stack" },
             { label: "Resume (PDF)", href: "/assets/Resume_New.pdf" },
         ],
     },
@@ -49,9 +49,6 @@ const Logo = (
     <span className="inline-flex items-center gap-2 font-display text-[15px] font-bold uppercase tracking-[0.04em]">
         <span className="status-dot" aria-hidden="true" />
         Sachin Dada
-        <span lang="or" className="hidden font-odia text-[14px] font-semibold normal-case tracking-normal opacity-70 min-[420px]:inline">
-            ସଚିନ ଦାଦା
-        </span>
     </span>
 );
 

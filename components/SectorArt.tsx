@@ -9,9 +9,9 @@ export type SectorKind = "health" | "realestate" | "ai" | "shop" | "landing" | "
 
 const S = { stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round" as const, strokeLinejoin: "round" as const };
 const LINE = { ...S, fill: "none" };
-const SOFT = "#CFEAF2";
-const BLUE = "#304B8E";
-const SKY = "#83D7EA";
+const SOFT = "var(--tone-soft, #CFEAF2)";
+const BLUE = "var(--tone, #304B8E)";
+const SKY = "var(--tone-mid, #83D7EA)";
 
 function Health() {
     return (

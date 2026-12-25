@@ -107,10 +107,32 @@ export default function Hero() {
                                 <span className="status-dot" aria-hidden="true" />
                                 Available for projects
                             </p>
-                            <p className="m-0 max-w-[34ch] font-sans text-[16px] leading-[1.6] text-ink/75">
-                                Web and AI developer from Odisha, India, building for{" "}
-                                <RotatingWord words={["healthcare", "real estate", "e-commerce", "AI products"]} className="font-semibold text-ink" />. Fast sites, Shopify stores and custom AI. Live work: Skyrostore, Dristy Marketplace, odia.iamsoubh.com.
-                            </p>
+                            <div className="max-w-[380px] rounded-[20px] border border-ink/10 bg-white/70 p-5 shadow-[0_8px_30px_rgba(22,36,74,0.06)]">
+                                <p className="m-0 font-display text-[1.25rem] font-semibold leading-tight text-ink">Hi, I&apos;m Sachin.</p>
+                                <p className="m-0 mt-2 font-sans text-[15px] leading-[1.55] text-ink/75">
+                                    Web and AI developer from Odisha, India, building for{" "}
+                                    <RotatingWord words={["healthcare", "real estate", "e-commerce", "AI products"]} className="font-semibold text-ink" />. Fast sites, Shopify stores and custom AI.
+                                </p>
+                                <p className="m-0 mt-4 font-sans text-[12px] font-semibold text-ink/60">Live work</p>
+                                <ul className="m-0 mt-2 flex list-none flex-wrap gap-2 p-0">
+                                    {[
+                                        ["Skyrostore", "https://skyrostore.in"],
+                                        ["Dristy Marketplace", "https://dristymarketplace.com/"],
+                                        ["odia.iamsoubh.com", "https://odia.iamsoubh.com"],
+                                    ].map(([label, href]) => (
+                                        <li key={href}>
+                                            <a
+                                                href={href}
+                                                target="_blank"
+                                                rel="noopener noreferrer"
+                                                className="inline-flex min-h-[36px] items-center rounded-full border border-ink/15 bg-white px-3 font-sans text-[13px] font-medium text-ink transition-colors hover:border-ink/40 active:bg-ink/5"
+                                            >
+                                                {label}
+                                            </a>
+                                        </li>
+                                    ))}
+                                </ul>
+                            </div>
                         </div>
 
                         <div className="relative order-1 mx-auto flex w-full max-w-[460px] flex-col sm:h-[480px] lg:order-2 lg:col-span-6 lg:h-[min(520px,52dvh)] lg:max-w-none">

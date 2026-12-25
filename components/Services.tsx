@@ -23,13 +23,22 @@ const FEATURED = "webdev";
 /** The three main offers, in display order (featured in the middle). The rest show as a single "also" row. */
 const MAIN = ["shopify", "webdev", "ai"];
 
-/** Bento order: two large cells (span) carry the strongest sectors. */
+/** Per-sector colour, read by SectorArt through CSS variables. ink = darker shade for the + icon (3:1 on white). */
+const TONES: Record<string, React.CSSProperties> = {
+    red: { "--tone": "#FF2D55", "--tone-mid": "#FF8FA6", "--tone-soft": "#FFE1E8", "--tone-ink": "#D1103A" } as React.CSSProperties,
+    orange: { "--tone": "#FF7A00", "--tone-mid": "#FFB366", "--tone-soft": "#FFE9D4", "--tone-ink": "#B85400" } as React.CSSProperties,
+    green: { "--tone": "#00C46A", "--tone-mid": "#6FE3A8", "--tone-soft": "#D7F8E6", "--tone-ink": "#007A42" } as React.CSSProperties,
+    blue: { "--tone": "#304B8E", "--tone-mid": "#83D7EA", "--tone-soft": "#CFEAF2", "--tone-ink": "#304B8E" } as React.CSSProperties,
+};
+
+/** Sector tiles: icon + short line; tapping one opens its workflow. */
 const SECTORS = [
     {
         name: "Healthcare and medical",
+        sub: "Clinic sites and booking",
         work: "Clinic and hospital sites, appointment booking, patient enquiry forms.",
-        span: "lg:col-span-2",
         art: "health" as SectorKind,
+        tone: "red",
         flow: [
             { t: "Patient finds you", d: "Fast clinic or hospital site" },
             { t: "Picks a slot", d: "Appointment booking" },
@@ -40,9 +49,10 @@ const SECTORS = [
     },
     {
         name: "AI models",
+        sub: "Custom and fine-tuned models",
         work: "Custom model development, fine-tuning on your own data, AI features inside your product.",
-        span: "lg:row-span-2",
         art: "ai" as SectorKind,
+        tone: "blue",
         points: ["Fine-tuning open models on your data", "Custom models for one job, done well", "Chat, search and automation inside your app", "Runs on your server or the cloud"],
         flow: [
             { t: "Your data", d: "Documents, records, examples" },
@@ -54,9 +64,10 @@ const SECTORS = [
     },
     {
         name: "Real estate",
+        sub: "Listings and lead capture",
         work: "Project landing pages, property listings and lead capture that reaches your phone.",
-        span: "",
         art: "realestate" as SectorKind,
+        tone: "orange",
         flow: [
             { t: "Buyer clicks", d: "Ad, search or a shared link" },
             { t: "Project page", d: "Plans, photos, location" },
@@ -67,9 +78,10 @@ const SECTORS = [
     },
     {
         name: "E-commerce and Shopify",
+        sub: "Stores with checkout",
         work: "Stores with checkout, billing and inventory kept in step. Built Skyrostore and Dristy.",
-        span: "",
         art: "shop" as SectorKind,
+        tone: "green",
         flow: [
             { t: "Browse", d: "Product catalogue" },
             { t: "Checkout", d: "Online payment" },
@@ -80,9 +92,10 @@ const SECTORS = [
     },
     {
         name: "Landing pages",
+        sub: "One page per campaign",
         work: "One fast page for a launch or a campaign, built to turn visits into enquiries.",
-        span: "",
         art: "landing" as SectorKind,
+        tone: "red",
         flow: [
             { t: "Campaign", d: "Launch, ad or post" },
             { t: "One fast page", d: "Loads in a blink" },
@@ -93,9 +106,10 @@ const SECTORS = [
     },
     {
         name: "Web apps",
+        sub: "Dashboards and admin",
         work: "Dashboards, logins, APIs and an admin panel your team can edit.",
-        span: "lg:col-span-2",
         art: "webapp" as SectorKind,
+        tone: "blue",
         flow: [
             { t: "Sign in", d: "Logins for your team" },
             { t: "Dashboard", d: "The numbers that matter" },
@@ -105,13 +119,6 @@ const SECTORS = [
         gives: ["Logins", "Dashboards", "APIs", "Admin panel"],
     },
 ];
-
-/** SpotlightCard (React Bits, CSS version): the hover glow follows the pointer via two CSS variables. */
-const spot = (e: React.PointerEvent<HTMLElement>) => {
-    const r = e.currentTarget.getBoundingClientRect();
-    e.currentTarget.style.setProperty("--mx", `${e.clientX - r.left}px`);
-    e.currentTarget.style.setProperty("--my", `${e.clientY - r.top}px`);
-};
 
 /** Section 02 (id "packages"): number-left header, sectors grid, then three Stripe-style tier cards plus an "also" row: no prices, each card books a call, one dark featured tier. */
 export default function Services() {
@@ -174,7 +181,7 @@ export default function Services() {
                 {/* Sectors */}
                 <div className="mt-12 lg:mt-16">
                     <h3 className="m-0 font-display text-h3 font-semibold text-fg">Sectors I build for</h3>
-                    <ul ref={list} className="m-0 mt-6 grid list-none grid-cols-1 divide-y divide-hair overflow-hidden rounded-[16px] border border-hair bg-surface p-0 sm:gap-3 sm:divide-y-0 sm:overflow-visible sm:rounded-none sm:border-0 sm:bg-transparent sm:grid-flow-row-dense sm:grid-cols-2 lg:grid-cols-3">
+                    <ul ref={list} className="m-0 mt-6 grid list-none grid-flow-row-dense grid-cols-2 gap-3 p-0 lg:grid-cols-3">
                         {SECTORS.map((s, i) => {
                             const isOpen = open === i;
                             return (
@@ -182,58 +189,50 @@ export default function Services() {
                                     key={s.name}
                                     data-reveal
                                     data-flip
-                                    onPointerMove={spot}
-                                    className={`group/spot relative isolate flex min-w-0 flex-col overflow-hidden before:pointer-events-none before:absolute before:inset-0 before:-z-10 before:bg-[radial-gradient(360px_circle_at_var(--mx,50%)_var(--my,50%),rgba(131,215,234,0.35),transparent_65%)] before:opacity-0 before:transition-opacity before:duration-300 fine:hover:before:opacity-100 sm:rounded-[16px] sm:border sm:border-hair ${
-                                        isOpen ? "bg-panel sm:col-span-2 sm:shadow-[0_12px_40px_rgba(22,36,74,0.10)] lg:col-span-3" : `sm:bg-surface ${s.span}`
+                                    style={TONES[s.tone]}
+                                    className={`group/tile relative flex min-w-0 flex-col overflow-hidden rounded-[16px] border border-hair ${
+                                        isOpen ? "col-span-2 bg-panel shadow-[0_12px_40px_rgba(22,36,74,0.10)] lg:col-span-3" : "bg-surface"
                                     }`}
                                 >
                                     <button
                                         type="button"
                                         aria-expanded={isOpen}
                                         aria-controls={`sector-panel-${i}`}
+                                        aria-label={`${s.name}: ${isOpen ? "close workflow" : "show how it works"}`}
                                         onClick={() => toggle(i)}
-                                        className={`relative w-full flex-1 p-5 text-left sm:p-7 ${isOpen ? "flex flex-col" : "grid grid-cols-[minmax(0,1fr)_96px] gap-x-4 sm:flex sm:flex-col"}`}
+                                        className={`relative w-full p-4 text-left sm:p-6 ${isOpen ? "sm:grid sm:grid-cols-[minmax(0,1fr)_minmax(0,320px)] sm:items-center sm:gap-6" : ""}`}
                                     >
-                                        <span className="flex items-center gap-3">
-                                            <span aria-hidden="true" className="font-mono text-[12px] text-muted tabular-nums">
-                                                {String(i + 1).padStart(2, "0")}
-                                            </span>
-                                            <span className="inline-flex items-center gap-1 font-sans text-[12px] font-semibold text-accent">
-                                                <Plus aria-hidden="true" size={14} strokeWidth={2.25} className={`transition-transform duration-300 ${isOpen ? "rotate-45" : ""}`} />
-                                                {isOpen ? "Close" : "How it works"}
-                                            </span>
-                                        </span>
-                                        <span className={`mb-0 mt-2 block font-display font-semibold leading-tight tracking-[-0.01em] text-fg sm:mt-3 ${s.span || isOpen ? "text-[1.25rem] sm:text-[clamp(1.5rem,2.4vw,2rem)]" : "text-[1.25rem]"}`}>{s.name}</span>
-                                        <span className="mb-0 mt-2 block max-w-[52ch] font-sans text-[15px] leading-[1.55] text-muted">{s.work}</span>
+                                        <Plus
+                                            aria-hidden="true"
+                                            size={18}
+                                            strokeWidth={2.25}
+                                            className={`absolute right-3 top-3 text-[var(--tone-ink)] transition-transform duration-300 sm:right-4 sm:top-4 ${isOpen ? "rotate-45" : ""}`}
+                                        />
                                         <SectorArt
                                             kind={s.art}
-                                            className={`transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-active/spot:scale-[1.06] fine:group-hover/spot:scale-[1.04] ${
-                                                isOpen
-                                                    ? "order-first mx-auto mb-5 h-40 w-full max-w-[420px] sm:h-52"
-                                                    : `max-sm:col-start-2 max-sm:row-span-3 max-sm:row-start-1 max-sm:!m-0 max-sm:!h-auto max-sm:!w-full max-sm:!max-w-none max-sm:self-center ${
-                                                          s.art === "ai"
-                                                              ? "mx-auto my-6 h-36 w-full max-w-[300px]"
-                                                              : s.span
-                                                                ? "ml-auto mt-4 h-28 origin-bottom-right sm:h-32 lg:absolute lg:bottom-3 lg:right-6 lg:mt-0 lg:h-[170px]"
-                                                                : "ml-auto mt-4 h-24 origin-bottom-right sm:h-28"
-                                                      }`
+                                            className={`transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-active/tile:scale-[1.06] fine:group-hover/tile:scale-[1.04] ${
+                                                isOpen ? "mx-auto mb-4 h-32 w-full max-w-[320px] sm:order-last sm:mb-0 sm:h-44" : "h-16 w-auto origin-bottom-left sm:h-20"
                                             }`}
                                         />
-                                        {"points" in s && s.points && !isOpen ? (
-                                            <span className="mt-auto hidden flex-col gap-2.5 border-t border-hair pt-5 sm:flex lg:mt-8">
-                                                {s.points.map((pt) => (
-                                                    <span key={pt} className="flex gap-3 font-sans text-[15px] leading-[1.45] text-fg">
-                                                        <span aria-hidden="true" className="font-mono text-accent">+</span>
-                                                        {pt}
-                                                    </span>
-                                                ))}
-                                            </span>
-                                        ) : null}
+                                        <span className="block min-w-0">
+                                            <span className={`mt-3 block pr-6 font-display font-semibold leading-tight tracking-[-0.01em] text-fg ${isOpen ? "text-[1.25rem] sm:text-[clamp(1.5rem,2.4vw,2rem)]" : "text-[1rem] sm:text-[1.25rem]"}`}>{s.name}</span>
+                                            <span className="mt-1 block font-sans text-[13px] leading-snug text-muted sm:text-[15px]">{isOpen ? s.work : s.sub}</span>
+                                        </span>
                                     </button>
 
                                     {isOpen ? (
-                                        <div id={`sector-panel-${i}`} data-panel className="px-5 pb-5 sm:px-7 sm:pb-7">
-                                            <p className="m-0 font-sans text-[12px] font-semibold uppercase tracking-[0.08em] text-muted">How it works</p>
+                                        <div id={`sector-panel-${i}`} data-panel className="px-4 pb-5 sm:px-6 sm:pb-7">
+                                            {"points" in s && s.points ? (
+                                                <ul className="m-0 mb-6 flex list-none flex-col gap-2 p-0">
+                                                    {s.points.map((pt) => (
+                                                        <li key={pt} className="flex gap-3 font-sans text-[15px] leading-[1.45] text-fg">
+                                                            <span aria-hidden="true" className="font-mono text-[var(--tone-ink)]">+</span>
+                                                            {pt}
+                                                        </li>
+                                                    ))}
+                                                </ul>
+                                            ) : null}
+                                            <p className="m-0 font-sans text-[15px] font-semibold text-fg">How it works</p>
                                             <ol className="flow mt-3">
                                                 {s.flow.map((f, n) => (
                                                     <li key={f.t} className="flow-node" style={{ ["--i" as string]: n }}>
@@ -248,11 +247,11 @@ export default function Services() {
                                                     </li>
                                                 ))}
                                             </ol>
-                                            <p className="m-0 mt-6 font-sans text-[12px] font-semibold uppercase tracking-[0.08em] text-muted">What you get</p>
+                                            <p className="m-0 mt-6 font-sans text-[15px] font-semibold text-fg">What you get</p>
                                             <ul className="m-0 mt-3 flex list-none flex-wrap gap-2 p-0">
                                                 {s.gives.map((g, n) => (
                                                     <li key={g} className="flow-chip" style={{ ["--i" as string]: n + s.flow.length }}>
-                                                        <svg aria-hidden="true" viewBox="0 0 16 16" className="size-4 shrink-0 text-accent" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                                        <svg aria-hidden="true" viewBox="0 0 16 16" className="size-4 shrink-0 text-[var(--tone-ink)]" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                                                             <path d="M3 8.5l3 3 7-7" />
                                                         </svg>
                                                         {g}
